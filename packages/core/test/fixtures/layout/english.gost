@@ -1,0 +1,11 @@
+document "English scheme"
+settings:
+  language: en
+
+algorithm "Maximum search":
+  input "a, n"
+  process "max = a[0]" [comment "initial value"]
+  for "i = 1, n - 1":
+    if "a[i] > max":
+      process "max = a[i]"
+  output "max"

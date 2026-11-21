@@ -1,0 +1,17 @@
+document "Lab work 1"
+settings:
+  loops: loop-limit
+  language: en
+
+algorithm "Maximum search":
+  input "a, n"
+  process "max = a[0]" [comment "initial value"]
+  for "i = 1, n - 1":
+    if "a[i] > max":
+      process "max = a[i]"
+  output "max"
+
+function "fact(n)" [end "Exit"]:
+  if "n <= 1":
+    return "1"
+  return "n * fact(n - 1)"

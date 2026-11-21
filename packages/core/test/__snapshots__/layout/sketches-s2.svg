@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="51.5mm" height="85mm" viewBox="-5 -5 51.5 85">
+  <path d="M 15.25 0 L 30.25 0 A 3.75 3.75 0 0 1 30.25 7.5 L 15.25 7.5 A 3.75 3.75 0 0 1 15.25 0 Z" fill="none" stroke="#000" stroke-width="0.5"/>
+  <text x="22.75" y="5" font-family="'GOST type B', 'GOST Type BU', 'ISOCPEUR', sans-serif" font-size="2.5" font-style="italic" text-anchor="middle">Начало</text>
+  <path d="M 15.25 15 L 30.25 15 L 34 22.5 L 30.25 30 L 15.25 30 L 11.5 22.5 Z" fill="none" stroke="#000" stroke-width="0.5"/>
+  <text x="22.75" y="21.625" font-family="'GOST type B', 'GOST Type BU', 'ISOCPEUR', sans-serif" font-size="2.5" font-style="italic" text-anchor="middle">i := 1, i &lt;</text>
+  <text x="22.75" y="25.875" font-family="'GOST type B', 'GOST Type BU', 'ISOCPEUR', sans-serif" font-size="2.5" font-style="italic" text-anchor="middle">10, i := i + 1</text>
+  <path d="M 22.75 37.5 L 34 45 L 22.75 52.5 L 11.5 45 Z" fill="none" stroke="#000" stroke-width="0.5"/>
+  <text x="22.75" y="46.25" font-family="'GOST type B', 'GOST Type BU', 'ISOCPEUR', sans-serif" font-size="2.5" font-style="italic" text-anchor="middle">i &gt; 3</text>
+  <path d="M 15.25 67.5 L 30.25 67.5 A 3.75 3.75 0 0 1 30.25 75 L 15.25 75 A 3.75 3.75 0 0 1 15.25 67.5 Z" fill="none" stroke="#000" stroke-width="0.5"/>
+  <text x="22.75" y="72.5" font-family="'GOST type B', 'GOST Type BU', 'ISOCPEUR', sans-serif" font-size="2.5" font-style="italic" text-anchor="middle">Конец</text>
+  <polyline points="22.75,7.5 22.75,15" fill="none" stroke="#000" stroke-width="0.5"/>
+  <polyline points="22.75,30 22.75,37.5" fill="none" stroke="#000" stroke-width="0.5"/>
+  <polyline points="22.75,52.5 22.75,56.25 0,56.25 0,22.5 11.5,22.5" fill="none" stroke="#000" stroke-width="0.5"/>
+  <polyline points="8.5,23.5 11.5,22.5 8.5,21.5" fill="none" stroke="#000" stroke-width="0.5"/>
+  <polyline points="11.5,45 0,45" fill="none" stroke="#000" stroke-width="0.5"/>
+  <polyline points="3,44 0,45 3,46" fill="none" stroke="#000" stroke-width="0.5"/>
+  <polyline points="34,22.5 41.5,22.5 41.5,60 22.75,60" fill="none" stroke="#000" stroke-width="0.5"/>
+  <polyline points="25.75,59 22.75,60 25.75,61" fill="none" stroke="#000" stroke-width="0.5"/>
+  <polyline points="22.75,60 22.75,67.5" fill="none" stroke="#000" stroke-width="0.5"/>
+  <text x="10.5" y="44.5" font-family="'GOST type B', 'GOST Type BU', 'ISOCPEUR', sans-serif" font-size="2.5" font-style="italic" text-anchor="end">да</text>
+  <text x="23.75" y="55.5" font-family="'GOST type B', 'GOST Type BU', 'ISOCPEUR', sans-serif" font-size="2.5" font-style="italic" text-anchor="start">нет</text>
+</svg>

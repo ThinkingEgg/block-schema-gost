@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="145.15mm" height="287.5mm" viewBox="-5 -5 145.15 287.5">
+  <path d="M 22.5 0 L 37.5 0 A 3.75 3.75 0 0 1 37.5 7.5 L 22.5 7.5 A 3.75 3.75 0 0 1 22.5 0 Z" fill="none" stroke="#000" stroke-width="0.5"/>
+  <text x="30" y="5.5" font-family="'GOST type B', 'GOST Type BU', 'ISOCPEUR', sans-serif" font-size="3.5" font-style="italic" text-anchor="middle">Начало</text>
+  <path d="M 22.5 15 L 41.25 15 L 37.5 30 L 18.75 30 Z" fill="none" stroke="#000" stroke-width="0.5"/>
+  <text x="30" y="24.25" font-family="'GOST type B', 'GOST Type BU', 'ISOCPEUR', sans-serif" font-size="3.5" font-style="italic" text-anchor="middle">Ввод x</text>
+  <path d="M 30 37.5 L 41.25 45 L 30 52.5 L 18.75 45 Z" fill="none" stroke="#000" stroke-width="0.5"/>
+  <text x="30" y="46.75" font-family="'GOST type B', 'GOST Type BU', 'ISOCPEUR', sans-serif" font-size="3.5" font-style="italic" text-anchor="middle">x &gt; 0</text>
+  <path d="M 0 60 L 22.5 60 L 22.5 75 L 0 75 Z" fill="none" stroke="#000" stroke-width="0.5"/>
+  <text x="11.25" y="69.25" font-family="'GOST type B', 'GOST Type BU', 'ISOCPEUR', sans-serif" font-size="3.5" font-style="italic" text-anchor="middle">y := 1</text>
+  <path d="M 37.5 60 L 60 60 L 60 75 L 37.5 75 Z" fill="none" stroke="#000" stroke-width="0.5"/>
+  <text x="48.75" y="69.25" font-family="'GOST type B', 'GOST Type BU', 'ISOCPEUR', sans-serif" font-size="3.5" font-style="italic" text-anchor="middle">y := -1</text>
+  <path d="M 30 93.75 L 41.25 101.25 L 30 108.75 L 18.75 101.25 Z" fill="none" stroke="#000" stroke-width="0.5"/>
+  <text x="30" y="103" font-family="'GOST type B', 'GOST Type BU', 'ISOCPEUR', sans-serif" font-size="3.5" font-style="italic" text-anchor="middle">x &gt; 10</text>
+  <path d="M 0 116.25 L 22.5 116.25 L 22.5 131.25 L 0 131.25 Z" fill="none" stroke="#000" stroke-width="0.5"/>
+  <text x="11.25" y="125.5" font-family="'GOST type B', 'GOST Type BU', 'ISOCPEUR', sans-serif" font-size="3.5" font-style="italic" text-anchor="middle">y := 10</text>
+  <path d="M 63.75 116.25 L 75 123.75 L 63.75 131.25 L 52.5 123.75 Z" fill="none" stroke="#000" stroke-width="0.5"/>
+  <text x="63.75" y="125.5" font-family="'GOST type B', 'GOST Type BU', 'ISOCPEUR', sans-serif" font-size="3.5" font-style="italic" text-anchor="middle">x &gt; 5</text>
+  <path d="M 33.75 138.75 L 56.25 138.75 L 56.25 153.75 L 33.75 153.75 Z" fill="none" stroke="#000" stroke-width="0.5"/>
+  <text x="45" y="148" font-family="'GOST type B', 'GOST Type BU', 'ISOCPEUR', sans-serif" font-size="3.5" font-style="italic" text-anchor="middle">y := 5</text>
+  <path d="M 97.5 138.75 L 108.75 146.25 L 97.5 153.75 L 86.25 146.25 Z" fill="none" stroke="#000" stroke-width="0.5"/>
+  <text x="97.5" y="148" font-family="'GOST type B', 'GOST Type BU', 'ISOCPEUR', sans-serif" font-size="3.5" font-style="italic" text-anchor="middle">x &gt; 2</text>
+  <path d="M 67.5 161.25 L 90 161.25 L 90 176.25 L 67.5 176.25 Z" fill="none" stroke="#000" stroke-width="0.5"/>
+  <text x="78.75" y="170.5" font-family="'GOST type B', 'GOST Type BU', 'ISOCPEUR', sans-serif" font-size="3.5" font-style="italic" text-anchor="middle">y := 2</text>
+  <path d="M 116.25 161.25 L 127.5 168.75 L 116.25 176.25 L 105 168.75 Z" fill="none" stroke="#000" stroke-width="0.5"/>
+  <text x="116.25" y="170.5" font-family="'GOST type B', 'GOST Type BU', 'ISOCPEUR', sans-serif" font-size="3.5" font-style="italic" text-anchor="middle">x &gt; 1</text>
+  <path d="M 105 183.75 L 127.5 183.75 L 127.5 198.75 L 105 198.75 Z" fill="none" stroke="#000" stroke-width="0.5"/>
+  <text x="116.25" y="193" font-family="'GOST type B', 'GOST Type BU', 'ISOCPEUR', sans-serif" font-size="3.5" font-style="italic" text-anchor="middle">y := 1</text>
+  <path d="M 22.5 247.5 L 41.25 247.5 L 37.5 262.5 L 18.75 262.5 Z" fill="none" stroke="#000" stroke-width="0.5"/>
+  <text x="30" y="253.775" font-family="'GOST type B', 'GOST Type BU', 'ISOCPEUR', sans-serif" font-size="3.5" font-style="italic" text-anchor="middle">Вывод</text>
+  <text x="30" y="259.725" font-family="'GOST type B', 'GOST Type BU', 'ISOCPEUR', sans-serif" font-size="3.5" font-style="italic" text-anchor="middle">y</text>
+  <path d="M 22.5 270 L 37.5 270 A 3.75 3.75 0 0 1 37.5 277.5 L 22.5 277.5 A 3.75 3.75 0 0 1 22.5 270 Z" fill="none" stroke="#000" stroke-width="0.5"/>
+  <text x="30" y="275.5" font-family="'GOST type B', 'GOST Type BU', 'ISOCPEUR', sans-serif" font-size="3.5" font-style="italic" text-anchor="middle">Конец</text>
+  <polyline points="30,7.5 30,15" fill="none" stroke="#000" stroke-width="0.5"/>
+  <polyline points="30,30 30,37.5" fill="none" stroke="#000" stroke-width="0.5"/>
+  <polyline points="18.75,45 11.25,45 11.25,60" fill="none" stroke="#000" stroke-width="0.5"/>
+  <polyline points="10.25,57 11.25,60 12.25,57" fill="none" stroke="#000" stroke-width="0.5"/>
+  <polyline points="41.25,45 48.75,45 48.75,60" fill="none" stroke="#000" stroke-width="0.5"/>
+  <polyline points="11.25,75 11.25,78.75 30,78.75 30,86.25" fill="none" stroke="#000" stroke-width="0.5"/>
+  <polyline points="48.75,75 48.75,82.5 30,82.5" fill="none" stroke="#000" stroke-width="0.5"/>
+  <polyline points="33,81.5 30,82.5 33,83.5" fill="none" stroke="#000" stroke-width="0.5"/>
+  <polyline points="30,86.25 30,93.75" fill="none" stroke="#000" stroke-width="0.5"/>
+  <polyline points="116.25,176.25 116.25,183.75" fill="none" stroke="#000" stroke-width="0.5"/>
+  <polyline points="116.25,198.75 116.25,206.25" fill="none" stroke="#000" stroke-width="0.5"/>
+  <polyline points="127.5,168.75 135,168.75 135,202.5 116.25,202.5" fill="none" stroke="#000" stroke-width="0.5"/>
+  <polyline points="119.25,201.5 116.25,202.5 119.25,203.5" fill="none" stroke="#000" stroke-width="0.5"/>
+  <polyline points="86.25,146.25 78.75,146.25 78.75,161.25" fill="none" stroke="#000" stroke-width="0.5"/>
+  <polyline points="77.75,158.25 78.75,161.25 79.75,158.25" fill="none" stroke="#000" stroke-width="0.5"/>
+  <polyline points="108.75,146.25 116.25,146.25 116.25,161.25" fill="none" stroke="#000" stroke-width="0.5"/>
+  <polyline points="78.75,176.25 78.75,210 97.5,210 97.5,217.5" fill="none" stroke="#000" stroke-width="0.5"/>
+  <polyline points="116.25,206.25 116.25,213.75 97.5,213.75" fill="none" stroke="#000" stroke-width="0.5"/>
+  <polyline points="100.5,212.75 97.5,213.75 100.5,214.75" fill="none" stroke="#000" stroke-width="0.5"/>
+  <polyline points="52.5,123.75 45,123.75 45,138.75" fill="none" stroke="#000" stroke-width="0.5"/>
+  <polyline points="44,135.75 45,138.75 46,135.75" fill="none" stroke="#000" stroke-width="0.5"/>
+  <polyline points="75,123.75 97.5,123.75 97.5,138.75" fill="none" stroke="#000" stroke-width="0.5"/>
+  <polyline points="45,153.75 45,221.25 63.75,221.25 63.75,228.75" fill="none" stroke="#000" stroke-width="0.5"/>
+  <polyline points="97.5,217.5 97.5,225 63.75,225" fill="none" stroke="#000" stroke-width="0.5"/>
+  <polyline points="66.75,224 63.75,225 66.75,226" fill="none" stroke="#000" stroke-width="0.5"/>
+  <polyline points="18.75,101.25 11.25,101.25 11.25,116.25" fill="none" stroke="#000" stroke-width="0.5"/>
+  <polyline points="10.25,113.25 11.25,116.25 12.25,113.25" fill="none" stroke="#000" stroke-width="0.5"/>
+  <polyline points="41.25,101.25 63.75,101.25 63.75,116.25" fill="none" stroke="#000" stroke-width="0.5"/>
+  <polyline points="11.25,131.25 11.25,232.5 30,232.5 30,240" fill="none" stroke="#000" stroke-width="0.5"/>
+  <polyline points="63.75,228.75 63.75,236.25 30,236.25" fill="none" stroke="#000" stroke-width="0.5"/>
+  <polyline points="33,235.25 30,236.25 33,237.25" fill="none" stroke="#000" stroke-width="0.5"/>
+  <polyline points="30,240 30,247.5" fill="none" stroke="#000" stroke-width="0.5"/>
+  <polyline points="30,262.5 30,270" fill="none" stroke="#000" stroke-width="0.5"/>
+  <text x="17.75" y="44.5" font-family="'GOST type B', 'GOST Type BU', 'ISOCPEUR', sans-serif" font-size="3.5" font-style="italic" text-anchor="end">да</text>
+  <text x="42.25" y="44.5" font-family="'GOST type B', 'GOST Type BU', 'ISOCPEUR', sans-serif" font-size="3.5" font-style="italic" text-anchor="start">нет</text>
+  <text x="117.25" y="180.25" font-family="'GOST type B', 'GOST Type BU', 'ISOCPEUR', sans-serif" font-size="3.5" font-style="italic" text-anchor="start">да</text>
+  <text x="128.5" y="168.25" font-family="'GOST type B', 'GOST Type BU', 'ISOCPEUR', sans-serif" font-size="3.5" font-style="italic" text-anchor="start">нет</text>
+  <text x="85.25" y="145.75" font-family="'GOST type B', 'GOST Type BU', 'ISOCPEUR', sans-serif" font-size="3.5" font-style="italic" text-anchor="end">да</text>
+  <text x="109.75" y="145.75" font-family="'GOST type B', 'GOST Type BU', 'ISOCPEUR', sans-serif" font-size="3.5" font-style="italic" text-anchor="start">нет</text>
+  <text x="51.5" y="123.25" font-family="'GOST type B', 'GOST Type BU', 'ISOCPEUR', sans-serif" font-size="3.5" font-style="italic" text-anchor="end">да</text>
+  <text x="76" y="123.25" font-family="'GOST type B', 'GOST Type BU', 'ISOCPEUR', sans-serif" font-size="3.5" font-style="italic" text-anchor="start">нет</text>
+  <text x="17.75" y="100.75" font-family="'GOST type B', 'GOST Type BU', 'ISOCPEUR', sans-serif" font-size="3.5" font-style="italic" text-anchor="end">да</text>
+  <text x="42.25" y="100.75" font-family="'GOST type B', 'GOST Type BU', 'ISOCPEUR', sans-serif" font-size="3.5" font-style="italic" text-anchor="start">нет</text>
+</svg>
