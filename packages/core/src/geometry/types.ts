@@ -1,4 +1,4 @@
-import type { Diagnostic } from '../model/types';
+import type { ContainerField, Diagnostic } from '../model/types';
 
 export interface Point {
   x: number;
@@ -60,4 +60,14 @@ export interface Layout {
   lines: Polyline[];
   labels: TextLabel[];
   diagnostics: Diagnostic[];
+  slots: LayoutSlot[]; // точки вставки для редактора (раздел 7.9)
+}
+
+/** Точка вставки: «вставить перед i-м блоком контейнера» (i = n — в конец), раздел 7.9. */
+export interface LayoutSlot {
+  ownerId: string; // как в SlotRef (раздел 13)
+  field: ContainerField;
+  index: number;
+  x: number;
+  y: number; // точка на линии потока, мм, в тех же координатах, что и всё остальное
 }

@@ -1,10 +1,31 @@
-import type { Diagnostic } from '../model/types';
+import type { ContainerField, Diagnostic } from '../model/types';
 import type { Profile } from '../geometry/profile';
 import type { PlacedSymbol, Point, Polyline, TextLabel } from '../geometry/types';
 import type { TextMeasurer } from '../text/measure';
 
 /** Как линия касается точки входа/выхода фрейма (см. startsOn/endsOn в Polyline). */
 export type EndKind = 'symbol' | 'free' | 'line';
+
+/** Ключ точки вставки (раздел 7.9): порядок контейнера в обходе, владелец, поле и индекс. */
+export interface SlotKey {
+  seq: number;
+  ownerId: string;
+  field: ContainerField;
+  index: number;
+}
+
+/** Отрезок линии потока с точкой вставки в координатах фрейма: вертикальный или горизонтальный. */
+export type SlotSeg = SlotKey &
+  (
+    | { orient: 'v'; x: number; y0: number; y1: number }
+    | { orient: 'h'; y: number; x0: number; x1: number }
+  );
+
+export function shiftSlot(s: SlotSeg, dx: number, dy: number): SlotSeg {
+  return s.orient === 'v'
+    ? { ...s, x: s.x + dx, y0: s.y0 + dy, y1: s.y1 + dy }
+    : { ...s, y: s.y + dy, x0: s.x0 + dx, x1: s.x1 + dx };
+}
 
 /** Переход, ещё не проведённый: ждёт посадочного места (site) в объемлющем фрейме. */
 export interface PendingJump {
@@ -19,6 +40,8 @@ export interface DirectRoute {
   owner: string; // id символа, от которого идёт маршрут (исключается при проверке столкновений), или ''
   pts: Point[]; // начало маршрута и его вертикаль/горизонталь до точки, где известна полоса
   startKind: EndKind; // как маршрут начинается: от символа или продолжает линию
+  // точка вставки на горизонтальном отрезке маршрута (вершина ромба → полоса), если переход — единственный блок then/else
+  slot?: SlotKey;
 }
 
 /**
@@ -39,6 +62,7 @@ export interface Frame {
   diagnostics: Diagnostic[];
   // подписи, свисающие ниже выхода фрейма (глубина от выхода); горизонтали под выходом — ниже этой глубины
   hang: number;
+  slots: SlotSeg[]; // отрезки линий потока с точками вставки (раздел 7.9)
 }
 
 export function emptyFrame(height: number, hasExit: boolean): Frame {
@@ -55,6 +79,7 @@ export function emptyFrame(height: number, hasExit: boolean): Frame {
     pending: [],
     diagnostics: [],
     hang: 0,
+    slots: [],
   };
 }
 
@@ -63,6 +88,7 @@ export function absorb(into: Frame, child: Frame, dx: number, dy: number): void 
   for (const s of child.symbols) into.symbols.push({ ...s, x: s.x + dx, y: s.y + dy });
   for (const l of child.lines) into.lines.push(shiftLine(l, dx, dy));
   for (const t of child.labels) into.labels.push({ ...t, x: t.x + dx, y: t.y + dy });
+  for (const sl of child.slots) into.slots.push(shiftSlot(sl, dx, dy));
   for (const j of child.pending) {
     const route = j.route;
     into.pending.push(
@@ -91,4 +117,5 @@ export interface Ctx {
   marks: ReadonlySet<string>;
   nextLabel: number; // сквозной номер пары соединителей (1-based)
   nextLoop: number; // номер цикла для «Цикл N»
+  nextSeq: number; // порядок контейнеров блоков в обходе модели (точки вставки, раздел 7.9)
 }

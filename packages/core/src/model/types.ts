@@ -104,6 +104,19 @@ export type Block =
   | ContinueBlock
   | ReturnBlock;
 
+/** Контейнер блоков: тело схемы/цикла/варианта, ветки if, default у switch (architecture.md, раздел 13). */
+export type ContainerField = 'body' | 'then' | 'else' | 'default';
+
+/**
+ * Место в контейнере: «перед блоком с индексом index» (index = длина — в конец).
+ * ownerId — id схемы ('body'), if ('then' | 'else'), цикла ('body'), switch ('default') или варианта ('body').
+ */
+export interface SlotRef {
+  ownerId: string;
+  field: ContainerField;
+  index: number;
+}
+
 export interface Diagnostic {
   severity: 'error' | 'warning';
   code: string; // например 'DSL-UNKNOWN-KEYWORD', 'GOST-4.2.1-ARROW'

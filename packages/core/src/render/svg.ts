@@ -56,7 +56,11 @@ function pointsAttr(points: readonly Point[]): string {
   return points.map((q) => `${fmtNum(q.x)},${fmtNum(q.y)}`).join(' ');
 }
 
-/** Наконечник стрелки в последней точке: две черты назад по последнему отрезку. */
+/**
+ * Наконечник стрелки (раздел 8): остриё — ровно в последней точке линии, задние точки — на
+ * arrowLength назад вдоль последнего отрезка, с боковым смещением ±arrowHalfWidth. Соединение
+ * `round` (радиус lineWidth/2) не выходит за дальний край целевой линии.
+ */
 function arrowPoints(points: readonly Point[], p: Profile): Point[] | null {
   const n = points.length;
   if (n < 2) return null;
@@ -88,7 +92,7 @@ function lineElements(line: Polyline, p: Profile): string[] {
     const arrow = arrowPoints(line.points, p);
     if (arrow !== null) {
       els.push(
-        `<polyline points="${pointsAttr(arrow)}" fill="none" stroke="${STROKE}" stroke-width="${fmtNum(p.lineWidth)}"/>`,
+        `<polyline points="${pointsAttr(arrow)}" fill="none" stroke="${STROKE}" stroke-width="${fmtNum(p.lineWidth)}" stroke-linejoin="round"/>`,
       );
     }
   }

@@ -5,6 +5,8 @@ import { emptyFrame } from './frame';
 import { flow, seg } from './lines';
 import { labelOf, widenByLabel } from './labels';
 import { connectorSymbol, placeSymbol } from './symbols';
+import type { SlotOwner } from './sequence';
+import { hSlot, keyOf } from './slots';
 
 /** Единственный переход в «да» ветвления без else (раздел 7.3, последняя строка таблицы). */
 export interface VertexJump {
@@ -12,6 +14,7 @@ export interface VertexJump {
   side: 'left' | 'right'; // break и return — вправо, continue — влево
   site: string; // посадочное место перехода
   direct: boolean; // true — прямая линия из вершины; false — соединитель на отрезке hStub
+  owner: SlotOwner; // контейнер then: единственный блок (переход) — точка вставки перед ним (7.9)
 }
 
 /**
@@ -43,7 +46,13 @@ export function vertexIfFrame(ctx: Ctx, block: IfBlock, text: string, v: VertexJ
     out.pending.push({
       n: 0,
       site: v.site,
-      route: { jumpId: v.jumpId, owner: symId, pts: [{ x: vertexX, y: cy }], startKind: 'symbol' },
+      route: {
+        jumpId: v.jumpId,
+        owner: symId,
+        pts: [{ x: vertexX, y: cy }],
+        startKind: 'symbol',
+        slot: keyOf(v.owner, 0),
+      },
     });
   } else {
     // Отрезок hStub, но не короче, чем нужно, чтобы соединитель не задел подпись «да».
@@ -53,6 +62,8 @@ export function vertexIfFrame(ctx: Ctx, block: IfBlock, text: string, v: VertexJ
     const d = p.connectorD;
     const stubEnd = sign * (b / 2 + stub);
     out.lines.push(flow(seg({ x: vertexX, y: cy }, { x: stubEnd, y: cy }), 'symbol', 'symbol'));
+    // Точка вставки перед переходом — на горизонтальном отрезке от вершины к соединителю (7.9, исключение).
+    hSlot(out, keyOf(v.owner, 0), cy, vertexX, stubEnd);
     const cx = sign > 0 ? b / 2 + stub : -b / 2 - stub - d;
     out.symbols.push(connectorSymbol(ctx, `conn-${n}-src`, n, cx, cy - d / 2, v.jumpId));
     out.pending.push({ n, site: v.site });

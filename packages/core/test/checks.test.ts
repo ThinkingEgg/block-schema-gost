@@ -77,6 +77,7 @@ function linesOnly(lines: Polyline[]): Layout {
     lines,
     labels: [],
     diagnostics: [],
+    slots: [],
   };
 }
 
@@ -259,6 +260,7 @@ function validLayout(): Layout {
       },
     ],
     diagnostics: [],
+    slots: [],
   };
 }
 

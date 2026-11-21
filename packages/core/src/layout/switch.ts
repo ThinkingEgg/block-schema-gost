@@ -6,9 +6,10 @@ import { absorb, emptyFrame } from './frame';
 import { flow, seg } from './lines';
 import { jumpFrame, landing, takeSite } from './jumps';
 import { placeSymbol } from './symbols';
-import { sequence } from './sequence';
+import { sequence, type SlotOwner } from './sequence';
+import { bodyEnd, bodyEntry, endReachable, newOwner, noOwner, type LoopSlots } from './slots';
 
-type Compose = (blocks: Block[]) => Frame;
+type Compose = (blocks: Block[], owner: SlotOwner) => Frame;
 
 interface Column {
   frame: Frame;
@@ -18,6 +19,8 @@ interface Column {
   x: number;
   yCol: number;
   receivesFall: boolean;
+  sl: LoopSlots; // точки вставки тела колонки (раздел 7.9)
+  fallSpan?: [number, number]; // отрезок проваливания от конца тела (относительно yCol)
 }
 
 /** Завершающий `break` варианта — обычный конец колонки (раздел 7.6): его не рисуем. */
@@ -64,8 +67,18 @@ export function switchFrame(
   // Тела колонок в порядке обхода: варианты, затем «иначе».
   const cols: Column[] = block.cases.map((c) => {
     const { body, trailing } = dropTrailingBreak(c.body);
-    let frame = compose(body);
+    const owner = newOwner(ctx, c.id, 'body');
+    const sl: LoopSlots = {
+      owner,
+      n: c.body.length,
+      dropped: body.length !== c.body.length,
+      endOk: endReachable(c.body),
+    };
+    let frame = compose(body, owner);
     const fall = c.fallthrough === true && !trailing && frame.hasExit;
+    const fallSpan: [number, number] | undefined = fall
+      ? [frame.height, frame.height + ctx.p.vGap]
+      : undefined;
     if (fall) {
       frame = sequence(ctx, [frame, jumpFrame(ctx, c.id, `case:${c.id}:fall`)]);
     }
@@ -77,18 +90,30 @@ export function switchFrame(
       x: 0,
       yCol: 0,
       receivesFall: false,
+      sl,
+      fallSpan,
     };
   });
   {
-    const { body } = dropTrailingBreak(block.default ?? []);
+    const defaultBody = block.default ?? [];
+    const { body } = dropTrailingBreak(defaultBody);
+    // Колонка «иначе» без default в модели — не контейнер: точек вставки нет (раздел 7.6, 7.9).
+    const owner = block.default === undefined ? noOwner() : newOwner(ctx, block.id, 'default');
+    const sl: LoopSlots = {
+      owner,
+      n: defaultBody.length,
+      dropped: body.length !== defaultBody.length,
+      endOk: endReachable(defaultBody),
+    };
     cols.push({
-      frame: compose(body),
+      frame: compose(body, owner),
       label: t('otherwise', ctx.lang),
       caseId: undefined,
       fall: false,
       x: 0,
       yCol: 0,
       receivesFall: false,
+      sl,
     });
   }
   cols.forEach((col, i) => {
@@ -113,11 +138,13 @@ export function switchFrame(
       // Колонка 0 продолжает линию из ромба; шина отходит от этой линии.
       col.yCol = yBus + p.vGap;
       out.lines.push(flow(seg({ x: 0, y: a }, { x: 0, y: col.yCol }), 'symbol', col.frame.entry));
+      bodyEntry(out, col.sl, 0, a, col.yCol);
     } else if (col.receivesFall) {
       const ns = take(out, `case:${cols[i - 1].caseId}:fall`);
       const L = landing(ctx, ns, true, 'line');
       absorb(out, L, col.x, yBus);
       col.yCol = yBus + L.height + p.vGap;
+      bodyEntry(out, col.sl, col.x, yBus + L.height, col.yCol);
       out.lines.push(
         flow(
           seg({ x: col.x, y: yBus + L.height }, { x: col.x, y: col.yCol }),
@@ -131,7 +158,12 @@ export function switchFrame(
         flow(seg({ x: col.x, y: yBus }, { x: col.x, y: col.yCol }), 'line', col.frame.entry),
       );
     }
+    if (i !== 0 && !col.receivesFall) bodyEntry(out, col.sl, col.x, yBus, col.yCol);
     absorb(out, col.frame, col.x, col.yCol);
+    // Проваливание: конец тела — отрезок до перехода fall (его точка вставки — перед ним).
+    if (col.fallSpan !== undefined) {
+      bodyEnd(out, col.sl, col.x, col.yCol + col.fallSpan[0], col.yCol + col.fallSpan[1]);
+    }
   });
   const last = cols[cols.length - 1];
   out.lines.push(flow(seg({ x: 0, y: yBus }, { x: last.x, y: yBus }), 'line', 'line'));
@@ -176,6 +208,8 @@ export function switchFrame(
         flow(seg({ x: c.x, y: bottomOf(c) }, { x: c.x, y: yM }), c.frame.exit, 'line'),
       );
     }
+    // Конец каждой колонки с выходом — до слияния.
+    for (const { c } of exits) bodyEnd(out, c.sl, c.x, bottomOf(c), yM);
     if (R.i === 0) {
       out.lines.push(
         flow(seg({ x: 0, y: bottomOf(cols[0]) }, { x: 0, y: yM + mo }), cols[0].frame.exit, 'free'),

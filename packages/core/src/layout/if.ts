@@ -4,9 +4,11 @@ import type { Ctx, Frame } from './frame';
 import { absorb, emptyFrame } from './frame';
 import { flow, seg } from './lines';
 import { placeSymbol } from './symbols';
+import type { SlotOwner } from './sequence';
+import { bodyEnd, bodyEntry, endReachable, newOwner, type LoopSlots } from './slots';
 import { widenByLabel } from './labels';
 
-type Compose = (blocks: Block[]) => Frame;
+type Compose = (blocks: Block[], owner: SlotOwner) => Frame;
 
 type Label = Frame['labels'][number];
 
@@ -36,6 +38,7 @@ interface Column {
   frame: Frame;
   x: number;
   empty: boolean;
+  sl: LoopSlots; // точки вставки контейнера ветки (раздел 7.9)
 }
 
 /**
@@ -63,9 +66,22 @@ function ifLayout(ctx: Ctx, block: IfBlock, text: string, compose: Compose): Fra
   const invert = block.invert === true;
 
   // Порядок вызова compose — then, затем else: это порядок обхода для нумерации переходов.
-  const thenF = compose(block.then);
+  const thenOwner = newOwner(ctx, block.id, 'then');
+  const thenSl: LoopSlots = {
+    owner: thenOwner,
+    n: block.then.length,
+    dropped: false,
+    endOk: endReachable(block.then),
+  };
+  const thenF = compose(block.then, thenOwner);
   const thenEmpty = block.then.length === 0;
-  const elseF = block.else !== undefined ? compose(block.else) : null;
+  const elseOwner = block.else !== undefined ? newOwner(ctx, block.id, 'else') : undefined;
+  const elseSl: LoopSlots | undefined =
+    block.else !== undefined && elseOwner !== undefined
+      ? { owner: elseOwner, n: block.else.length, dropped: false, endOk: endReachable(block.else) }
+      : undefined;
+  const elseF =
+    block.else !== undefined && elseOwner !== undefined ? compose(block.else, elseOwner) : null;
 
   if (block.else !== undefined && elseF !== null) {
     const elseEmpty = block.else.length === 0;
@@ -77,11 +93,13 @@ function ifLayout(ctx: Ctx, block: IfBlock, text: string, compose: Compose): Fra
       frame: leftF,
       x: -Math.max(bypassMin, leftF.right + p.hGap / 2),
       empty: leftIsThen ? thenEmpty : elseEmpty,
+      sl: leftIsThen ? thenSl : (elseSl as LoopSlots),
     };
     const right: Column = {
       frame: rightF,
       x: Math.max(bypassMin, rightF.left + p.hGap / 2),
       empty: leftIsThen ? elseEmpty : thenEmpty,
+      sl: leftIsThen ? (elseSl as LoopSlots) : thenSl,
     };
     twoColumns(ctx, out, { left, right, cy, colTop });
     const leftLabel = leftIsThen ? yes : no;
@@ -97,7 +115,7 @@ function ifLayout(ctx: Ctx, block: IfBlock, text: string, compose: Compose): Fra
   // инверсия этого случая возвращает тело вниз, а «нет» — обходом справа.
   const bodyRight = invert !== !thenF.hasExit;
   if (!bodyRight) {
-    downBody(ctx, out, { body: thenF, colTop, cy });
+    downBody(ctx, out, { body: thenF, colTop, cy, sl: thenSl });
     out.labels.push(
       exitLabel(ctx, symId, yes, 1, a + ctx.fontSize + 0.5, 'start'),
       exitLabel(ctx, symId, no, b / 2 + 1, cy - 0.5, 'start'),
@@ -105,7 +123,7 @@ function ifLayout(ctx: Ctx, block: IfBlock, text: string, compose: Compose): Fra
     return out;
   }
 
-  rightBody(ctx, out, { body: thenF, empty: thenEmpty, colTop, cy });
+  rightBody(ctx, out, { body: thenF, empty: thenEmpty, colTop, cy, sl: thenSl });
   out.labels.push(
     exitLabel(ctx, symId, yes, b / 2 + 1, cy - 0.5, 'start'),
     exitLabel(ctx, symId, no, 1, a + ctx.fontSize + 0.5, 'start'),
@@ -147,6 +165,8 @@ function twoColumns(
   };
   inLine(-b / 2, left);
   inLine(b / 2, right);
+  bodyEntry(out, left.sl, left.x, cy, colTop);
+  bodyEntry(out, right.sl, right.x, cy, colTop);
 
   if (!left.frame.hasExit && !right.frame.hasExit) {
     out.height = Math.max(colTop + left.frame.height, colTop + right.frame.height);
@@ -165,6 +185,11 @@ function twoColumns(
   const bottom = yM + 2 * mo;
   const leftExits = left.frame.hasExit;
   const rightExits = right.frame.hasExit;
+  // Конец колонки: до слияния (левая — до угла yM, правая — до точки слияния yM + mo).
+  if (leftExits) bodyEnd(out, left.sl, left.x, left.empty ? cy : exitBottom(left), yM);
+  if (rightExits) {
+    bodyEnd(out, right.sl, right.x, right.empty ? cy : exitBottom(right), leftExits ? yM + mo : yM);
+  }
 
   if (leftExits) {
     const pts = left.empty
@@ -218,7 +243,11 @@ function twoColumns(
  * Тело под ромбом и обход справа (раздел 7.3, «Вниз + обход справа»). Тело — на оси под ромбом;
  * обход — от правой вершины вправо до xB, вниз до yM, влево со стрелкой к линии тела.
  */
-function downBody(ctx: Ctx, out: Frame, c: { body: Frame; colTop: number; cy: number }): void {
+function downBody(
+  ctx: Ctx,
+  out: Frame,
+  c: { body: Frame; colTop: number; cy: number; sl: LoopSlots },
+): void {
   const { p } = ctx;
   const { body, colTop, cy } = c;
   const a = p.a;
@@ -226,9 +255,12 @@ function downBody(ctx: Ctx, out: Frame, c: { body: Frame; colTop: number; cy: nu
   const mo = p.mergeOffset;
   absorb(out, body, 0, colTop);
   out.lines.push(flow(seg({ x: 0, y: a }, { x: 0, y: colTop }), 'symbol', body.entry));
+  bodyEntry(out, c.sl, 0, a, colTop);
   const bodyBottom = colTop + body.height;
   // Слияние ниже подписей, свисающих из тела (GOST-LABEL-OVERLAP), иначе не меньше vGap/2.
   const yM = bodyBottom + Math.max(p.vGap / 2, body.hang);
+  // Конец тела — до точки слияния обхода (yM); пустое тело — путь из вершины до слияния.
+  if (c.sl.n === 0 || body.hasExit) bodyEnd(out, c.sl, 0, c.sl.n === 0 ? a : bodyBottom, yM);
   const bottom = yM + mo;
   const xB = Math.max(b / 2 + p.hStub, body.right + p.hGap);
   const bypass = [
@@ -255,7 +287,7 @@ function downBody(ctx: Ctx, out: Frame, c: { body: Frame; colTop: number; cy: nu
 function rightBody(
   ctx: Ctx,
   out: Frame,
-  c: { body: Frame; empty: boolean; colTop: number; cy: number },
+  c: { body: Frame; empty: boolean; colTop: number; cy: number; sl: LoopSlots },
 ): void {
   const { p } = ctx;
   const { body, empty, colTop, cy } = c;
@@ -263,9 +295,13 @@ function rightBody(
   const b = p.b;
   const mo = p.mergeOffset;
   const xR = Math.max(b / 2 + p.hStub, body.left + p.hGap / 2);
+  bodyEntry(out, c.sl, xR, cy, colTop);
   const bodyBottom = empty ? colTop : colTop + body.height;
   // Слияние ниже подписей, свисающих из тела (GOST-LABEL-OVERLAP), иначе не меньше vGap/2.
   const yM = bodyBottom + Math.max(p.vGap / 2, body.hang);
+  // Конец тела — до точки слияния с линией «нет» (yM + mo); пустое тело — путь от вершины.
+  if (empty) bodyEnd(out, c.sl, xR, cy, yM + mo);
+  else if (body.hasExit) bodyEnd(out, c.sl, xR, bodyBottom, yM + mo);
   const bottom = yM + 2 * mo;
   if (!empty) {
     absorb(out, body, xR, colTop);

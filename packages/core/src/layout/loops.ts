@@ -6,7 +6,8 @@ import { flow, seg } from './lines';
 import { landing } from './jumps';
 import { placeSymbol } from './symbols';
 import { labelOf, widenByLabel } from './labels';
-import { breaksWithoutExit, exitLane, routeLine, takeAll } from './direct';
+import { breaksWithoutExit, emitRoute, exitLane, takeAll } from './direct';
+import { bodyEnd, bodyEntry, type LoopSlots } from './slots';
 import { t } from '../text/strings';
 
 /** Прямые маршруты допустимы не у всех переходов; у остальных их быть не может (проверка). */
@@ -20,7 +21,7 @@ function withId(l: Polyline, id: string): Polyline {
 
 /** Прямые маршруты сливаются с полосой лane в точках своих концов (раздел 7.7). */
 function emitRoutes(out: Frame, routes: DirectRoute[], laneId: string, laneX: number): void {
-  for (const r of routes) out.lines.push(routeLine(r, laneId, laneX));
+  for (const r of routes) emitRoute(out, r, laneId, laneX);
 }
 
 /** Тело цикла на оси вместе с посадочным местом «continue» (раздел 7.7). */
@@ -104,7 +105,13 @@ function xRight(ctx: Ctx, bodyRight: number): number {
 }
 
 /** Классический `for` (раздел 7.4): шестиугольник «Подготовка», возврат влево, выход вправо. */
-export function forFrame(ctx: Ctx, block: ForBlock, text: string, body: Frame): Frame {
+export function forFrame(
+  ctx: Ctx,
+  block: ForBlock,
+  text: string,
+  body: Frame,
+  sl: LoopSlots,
+): Frame {
   const { p } = ctx;
   const a = p.a;
   const b = p.b;
@@ -116,8 +123,10 @@ export function forFrame(ctx: Ctx, block: ForBlock, text: string, body: Frame): 
   out.symbols.push(placeSymbol(ctx, `sym-${id}`, 'preparation', id, text, 0));
   const bodyTop = a + p.vGap;
   out.lines.push(flow(seg({ x: 0, y: a }, { x: 0, y: bodyTop }), 'symbol', body.entry));
+  bodyEntry(out, sl, 0, a, bodyTop);
   const lb = loopBody(ctx, out, body, bodyTop, id);
   const yBack = (lb.sY ?? lb.bodyBottom) + Math.max(p.vGap / 2, body.hang);
+  if (lb.sY !== undefined) bodyEnd(out, sl, 0, lb.sY, yBack);
   const xL = xLeft(ctx, lb.bodyLeft);
   const xR = xRight(ctx, lb.bodyRight);
   const backLane = `lane:back:${id}`;
@@ -202,6 +211,7 @@ export function decisionFrame(
   block: WhileBlock | DoWhileBlock,
   text: string,
   body: Frame,
+  sl: LoopSlots,
 ): Frame {
   const { p } = ctx;
   const a = p.a;
@@ -224,8 +234,10 @@ export function decisionFrame(
     dec.expectedExitLabels = 2;
     out.symbols.push(dec);
     out.lines.push(flow(seg({ x: 0, y: dY + a }, { x: 0, y: bodyTop }), 'symbol', body.entry));
+    bodyEntry(out, sl, 0, dY + a, bodyTop);
     const lb = loopBody(ctx, out, body, bodyTop, id);
     const yBack = (lb.sY ?? lb.bodyBottom) + Math.max(p.vGap / 2, body.hang);
+    if (lb.sY !== undefined) bodyEnd(out, sl, 0, lb.sY, yBack);
     const xL = xLeft(ctx, lb.bodyLeft);
     const xR = xRight(ctx, lb.bodyRight);
     const backLane = `lane:back:${id}`;
@@ -306,6 +318,7 @@ export function decisionFrame(
 
   // post: прямых переходов нет (7.7 — continue и break через соединители)
   out.lines.push(flow(seg({ x: 0, y: 0 }, { x: 0, y: h0 }), 'free', body.entry));
+  bodyEntry(out, sl, 0, 0, h0);
   const lb = loopBody(ctx, out, body, h0, id);
   expectNoRoutes(lb.contRoutes, `loop:${id}:continue`);
   if (!body.hasExit && !lb.hasContinue) {
@@ -323,6 +336,7 @@ export function decisionFrame(
   const startKind = lb.sY !== undefined ? lb.sKind : 'free';
   const dY = startY + p.vGap;
   out.lines.push(flow(seg({ x: 0, y: startY }, { x: 0, y: dY }), startKind, 'symbol'));
+  bodyEnd(out, sl, 0, startY, dY);
   const dec = placeSymbol(ctx, sym, 'decision', id, text, dY);
   dec.expectedExitLabels = 2;
   out.symbols.push(dec);

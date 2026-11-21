@@ -1,4 +1,4 @@
-import type { Layout, Point, Polyline, TextLabel } from '../geometry/types';
+import type { Layout, LayoutSlot, Point, Polyline, TextLabel } from '../geometry/types';
 import type { TextMeasurer } from '../text/measure';
 import type { Frame } from './frame';
 
@@ -62,6 +62,14 @@ export function finalize(
 
   const dx = -minX;
   const dy = -minY;
+  // Точки вставки (раздел 7.9): середина отрезка, в порядке обхода модели (контейнер, затем индекс).
+  const slots: LayoutSlot[] = [...frame.slots]
+    .sort((p, q) => p.seq - q.seq || p.index - q.index)
+    .map((sl) => {
+      const x = sl.orient === 'v' ? sl.x : (sl.x0 + sl.x1) / 2;
+      const y = sl.orient === 'v' ? (sl.y0 + sl.y1) / 2 : sl.y;
+      return { ownerId: sl.ownerId, field: sl.field, index: sl.index, x: x + dx, y: y + dy };
+    });
   let maxX = 0;
   let maxY = 0;
   const grow = (x: number, y: number): void => {
@@ -95,5 +103,6 @@ export function finalize(
     lines,
     labels,
     diagnostics: [...frame.diagnostics],
+    slots,
   };
 }

@@ -10,6 +10,8 @@ import { forFrame, decisionFrame } from './loops';
 import { loopLimitFrame } from './loop-limit';
 import { switchFrame } from './switch';
 import { vertexIfFrame, type VertexJump } from './vertex';
+import type { SlotOwner } from './sequence';
+import { endReachable, newOwner, type LoopSlots } from './slots';
 
 /**
  * Окружение разбора блоков: настройки, схема, посадочные места ближайшего цикла/switch и признаки,
@@ -32,10 +34,11 @@ const SYMBOL_KIND = {
 } as const;
 
 /** Последовательность блоков как фрейм (раздел 7.2). */
-export function composeBlocks(ctx: Ctx, env: Env, blocks: Block[]): Frame {
+export function composeBlocks(ctx: Ctx, env: Env, blocks: Block[], owner: SlotOwner): Frame {
   return sequence(
     ctx,
     blocks.map((block) => blockFrame(ctx, env, block)),
+    owner,
   );
 }
 
@@ -62,7 +65,7 @@ export function blockFrame(ctx: Ctx, env: Env, block: Block): Frame {
       const text = blockSymbolText(block, settings, scheme) ?? '';
       const vertex = vertexOf(ctx, env, block);
       if (vertex !== null) return vertexIfFrame(ctx, block, text, vertex);
-      return ifFrame(ctx, block, text, (bs) => composeBlocks(ctx, env, bs));
+      return ifFrame(ctx, block, text, (bs, owner) => composeBlocks(ctx, env, bs, owner));
     }
     case 'for':
     case 'while':
@@ -76,7 +79,7 @@ export function blockFrame(ctx: Ctx, env: Env, block: Block): Frame {
         block,
         exprText,
         (value) => (settings.notation === 'math' ? toMath(value, settings.language) : value),
-        (bs) => composeBlocks(ctx, inner, bs),
+        (bs, owner) => composeBlocks(ctx, inner, bs, owner),
       );
     }
   }
@@ -122,6 +125,7 @@ function vertexOf(ctx: Ctx, env: Env, block: IfBlock): VertexJump | null {
     case 'break':
       return {
         jumpId: j.id,
+        owner: newOwner(ctx, block.id, 'then'),
         side: 'right',
         site: requireSite(env.breakSite, j.id),
         direct: isDirect(ctx, env, j.id, 'break'),
@@ -129,6 +133,7 @@ function vertexOf(ctx: Ctx, env: Env, block: IfBlock): VertexJump | null {
     case 'continue':
       return {
         jumpId: j.id,
+        owner: newOwner(ctx, block.id, 'then'),
         side: 'left',
         site: requireSite(env.contSite, j.id),
         direct: isDirect(ctx, env, j.id, 'continue'),
@@ -137,6 +142,7 @@ function vertexOf(ctx: Ctx, env: Env, block: IfBlock): VertexJump | null {
       if (env.settings.returnStyle !== 'line' || j.text !== undefined) return null;
       return {
         jumpId: j.id,
+        owner: newOwner(ctx, block.id, 'then'),
         side: 'right',
         site: 'return',
         direct: isDirect(ctx, env, j.id, 'return'),
@@ -212,17 +218,25 @@ function loopBlock(
   const last = block.body[block.body.length - 1];
   const bodyBlocks =
     last !== undefined && last.kind === 'continue' ? block.body.slice(0, -1) : block.body;
-  const body = composeBlocks(ctx, inner, bodyBlocks);
+  // Контейнер тела открывается до его содержимого (порядок обхода); dropped — завершающий continue не рисуется.
+  const owner = newOwner(ctx, block.id, 'body');
+  const slots: LoopSlots = {
+    owner,
+    n: block.body.length,
+    dropped: bodyBlocks.length !== block.body.length,
+    endOk: endReachable(block.body),
+  };
+  const body = composeBlocks(ctx, inner, bodyBlocks, owner);
   if (settings.loops === 'loop-limit') {
-    return loopLimitFrame(ctx, block, loopLimitTexts(block, n, settings), body);
+    return loopLimitFrame(ctx, block, loopLimitTexts(block, n, settings), body, slots);
   }
   const text = blockSymbolText(block, settings, scheme) ?? '';
   switch (block.kind) {
     case 'for':
-      return forFrame(ctx, block, text, body);
+      return forFrame(ctx, block, text, body, slots);
     case 'while':
-      return decisionFrame(ctx, 'pre', block, text, body);
+      return decisionFrame(ctx, 'pre', block, text, body, slots);
     case 'do-while':
-      return decisionFrame(ctx, 'post', block, text, body);
+      return decisionFrame(ctx, 'post', block, text, body, slots);
   }
 }

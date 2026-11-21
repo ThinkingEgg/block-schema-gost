@@ -11,11 +11,11 @@
   <polyline points="22.75,7.5 22.75,15" fill="none" stroke="#000" stroke-width="0.5"/>
   <polyline points="22.75,30 22.75,37.5" fill="none" stroke="#000" stroke-width="0.5"/>
   <polyline points="22.75,52.5 22.75,56.25 0,56.25 0,22.5 11.5,22.5" fill="none" stroke="#000" stroke-width="0.5"/>
-  <polyline points="8.5,23.5 11.5,22.5 8.5,21.5" fill="none" stroke="#000" stroke-width="0.5"/>
+  <polyline points="8.5,23.5 11.5,22.5 8.5,21.5" fill="none" stroke="#000" stroke-width="0.5" stroke-linejoin="round"/>
   <polyline points="11.5,45 0,45" fill="none" stroke="#000" stroke-width="0.5"/>
-  <polyline points="3,44 0,45 3,46" fill="none" stroke="#000" stroke-width="0.5"/>
+  <polyline points="3,44 0,45 3,46" fill="none" stroke="#000" stroke-width="0.5" stroke-linejoin="round"/>
   <polyline points="34,22.5 41.5,22.5 41.5,60 22.75,60" fill="none" stroke="#000" stroke-width="0.5"/>
-  <polyline points="25.75,59 22.75,60 25.75,61" fill="none" stroke="#000" stroke-width="0.5"/>
+  <polyline points="25.75,59 22.75,60 25.75,61" fill="none" stroke="#000" stroke-width="0.5" stroke-linejoin="round"/>
   <polyline points="22.75,60 22.75,67.5" fill="none" stroke="#000" stroke-width="0.5"/>
   <text x="10.5" y="44.5" font-family="'GOST type B', 'GOST Type BU', 'ISOCPEUR', sans-serif" font-size="2.5" font-style="italic" text-anchor="end">да</text>
   <text x="23.75" y="55.5" font-family="'GOST type B', 'GOST Type BU', 'ISOCPEUR', sans-serif" font-size="2.5" font-style="italic" text-anchor="start">нет</text>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { renderSvg, type Layout } from '../src/index';
+import { renderSvg, type Layout, type Polyline } from '../src/index';
 import { profileFor } from '../src/geometry/profile';
 import { outlinePath } from '../src/geometry/shapes';
 
@@ -223,6 +223,7 @@ function sampleLayout(): Layout {
       },
     ],
     diagnostics: [],
+    slots: [],
   };
 }
 
@@ -335,14 +336,14 @@ describe('renderSvg', () => {
     expect(svg).toMatch(/<text x="83\.75" y="65\.5" [^>]*text-anchor="middle">1<\/text>/);
   });
 
-  it('стрелка — отдельная полилиния из двух отрезков по последней точке', () => {
-    // Линия l2 вниз: назад по последнему отрезку на 3 и ±1 вбок: (20.25, 32) (21.25, 35) (22.25, 32).
+  it('стрелка — отдельная полилиния из трёх точек; остриё в конце линии', () => {
+    // Линия l2 вниз, конец (21.25, 35): остриё (21.25, 35), задние точки на 3 мм назад: y = 32, x = 21.25 ± 1.
     expect(svg).toContain(
-      '<polyline points="20.25,32 21.25,35 22.25,32" fill="none" stroke="#000" stroke-width="0.5"/>',
+      '<polyline points="20.25,32 21.25,35 22.25,32" fill="none" stroke="#000" stroke-width="0.5" stroke-linejoin="round"/>',
     );
-    // Линия l3 влево: стрелка в точке (50, 42.5) с ветвями справа от неё.
+    // Линия l3 влево, конец (50, 42.5): остриё (50, 42.5), задние точки x = 53, y = 42.5 ± 1.
     expect(svg).toContain(
-      '<polyline points="53,41.5 50,42.5 53,43.5" fill="none" stroke="#000" stroke-width="0.5"/>',
+      '<polyline points="53,41.5 50,42.5 53,43.5" fill="none" stroke="#000" stroke-width="0.5" stroke-linejoin="round"/>',
     );
   });
 
@@ -386,5 +387,146 @@ describe('renderSvg', () => {
       const withoutAttrs = tag.replace(/[\w-]+="[^"]*"/g, '');
       expect(withoutAttrs).toMatch(/^<\/?[a-z]+\s*\/?>$|^<[a-z]+\s*\/>$|^<[a-z]+\s*>$/);
     }
+  });
+});
+
+interface Pt {
+  x: number;
+  y: number;
+}
+
+/** Все polyline из SVG в порядке появления: точки и остальные атрибуты. */
+function polylinesOf(svg: string): { points: Pt[]; attrs: string }[] {
+  return [...svg.matchAll(/<polyline points="([^"]+)"([^>]*)\/>/g)].map((m) => ({
+    points: m[1].split(' ').map((pair) => {
+      const [x, y] = pair.split(',').map(Number);
+      return { x, y };
+    }),
+    attrs: m[2],
+  }));
+}
+
+/** Пары «стержень → наконечник»: наконечник — polyline с stroke-linejoin, стержень — предыдущая. */
+function shaftArrowPairs(svg: string): { shaft: Pt[]; arrow: Pt[]; arrowAttrs: string }[] {
+  const all = polylinesOf(svg);
+  const pairs: { shaft: Pt[]; arrow: Pt[]; arrowAttrs: string }[] = [];
+  all.forEach((el, i) => {
+    if (el.attrs.includes('stroke-linejoin')) {
+      pairs.push({ shaft: all[i - 1].points, arrow: el.points, arrowAttrs: el.attrs });
+    }
+  });
+  return pairs;
+}
+
+function layoutWithLines(lines: Polyline[]): Layout {
+  return {
+    schemeId: 's',
+    a: 15,
+    b: 22.5,
+    fontSize: 3.5,
+    width: 100,
+    height: 100,
+    symbols: [],
+    lines,
+    labels: [],
+    diagnostics: [],
+    slots: [],
+  };
+}
+
+function flowLine(id: string, points: Pt[]): Polyline {
+  return {
+    id,
+    points,
+    arrow: true,
+    role: 'flow',
+    startsOn: 'free',
+    endsOn: 'free',
+  };
+}
+
+describe('наконечник стрелки (round join)', () => {
+  it('горизонтальная линия справа налево, конец (10, 5): остриё в конце линии', () => {
+    const svg = renderSvg(
+      layoutWithLines([
+        flowLine('h', [
+          { x: 30, y: 5 },
+          { x: 10, y: 5 },
+        ]),
+      ]),
+    );
+    const [pair] = shaftArrowPairs(svg);
+    const [back1, tip, back2] = pair.arrow;
+    expect(Math.abs(tip.x - 10)).toBeLessThan(1e-3);
+    expect(tip.y).toBe(5);
+    expect(back1.x).toBeCloseTo(13, 3);
+    expect(back2.x).toBeCloseTo(13, 3);
+    expect(back1.y).toBe(4);
+    expect(back2.y).toBe(6);
+    expect(svg).toContain('points="13,4 10,5 13,6"');
+    // Стержень по-прежнему заканчивается в конце линии.
+    expect(pair.shaft[pair.shaft.length - 1]).toEqual({ x: 10, y: 5 });
+  });
+
+  it('наконечник: stroke-linejoin="round", без stroke-miterlimit, толщина основной линии', () => {
+    const svg = renderSvg(
+      layoutWithLines([
+        flowLine('h', [
+          { x: 30, y: 5 },
+          { x: 10, y: 5 },
+        ]),
+      ]),
+    );
+    expect(svg).toMatch(
+      /<polyline points="[^"]+" fill="none" stroke="#000" stroke-width="0\.5" stroke-linejoin="round"\/>/,
+    );
+    expect(svg).not.toContain('stroke-miterlimit');
+  });
+
+  it('во всех направлениях остриё совпадает с концом; round-соединение не выходит за конец линии', () => {
+    const lines: Polyline[] = [
+      flowLine('right', [
+        { x: 10, y: 20 },
+        { x: 40, y: 20 },
+      ]),
+      flowLine('left', [
+        { x: 70, y: 30 },
+        { x: 50, y: 30 },
+      ]),
+      flowLine('down', [
+        { x: 20, y: 40 },
+        { x: 20, y: 60 },
+      ]),
+      flowLine('up', [
+        { x: 60, y: 80 },
+        { x: 60, y: 50 },
+      ]),
+      // Направление берётся по последнему отрезку: здесь вниз.
+      flowLine('bent', [
+        { x: 80, y: 10 },
+        { x: 90, y: 10 },
+        { x: 90, y: 30 },
+      ]),
+    ];
+    const pairs = shaftArrowPairs(renderSvg(layoutWithLines(lines)));
+    expect(pairs).toHaveLength(lines.length);
+    const lineWidth = profileFor(15).lineWidth;
+    pairs.forEach((pair) => {
+      const shaftEnd = pair.shaft[pair.shaft.length - 1];
+      const shaftPrev = pair.shaft[pair.shaft.length - 2];
+      const len = Math.hypot(shaftEnd.x - shaftPrev.x, shaftEnd.y - shaftPrev.y);
+      const ux = (shaftEnd.x - shaftPrev.x) / len;
+      const uy = (shaftEnd.y - shaftPrev.y) / len;
+      const tip = pair.arrow[1];
+      expect(Math.abs(tip.x - shaftEnd.x)).toBeLessThan(1e-3);
+      expect(Math.abs(tip.y - shaftEnd.y)).toBeLessThan(1e-3);
+      // Round join: радиус = половина толщины наконечника. Дальний край вдоль u — на этом радиусе от конца.
+      const strokeWidth = Number(/stroke-width="([^"]+)"/.exec(pair.arrowAttrs)?.[1]);
+      const joinRadius = strokeWidth / 2;
+      const outer = { x: tip.x + ux * joinRadius, y: tip.y + uy * joinRadius };
+      const extentBeyondEnd = (outer.x - shaftEnd.x) * ux + (outer.y - shaftEnd.y) * uy;
+      expect(extentBeyondEnd).toBeLessThanOrEqual(lineWidth / 2 + 1e-9);
+      expect(joinRadius).toBeLessThanOrEqual(lineWidth / 2 + 1e-9);
+    });
   });
 });

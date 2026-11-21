@@ -51,6 +51,7 @@ function build(
     misfit: [],
     nextLabel: 1,
     nextLoop: 1,
+    nextSeq: 1,
     marks,
   };
   const env: Env = {

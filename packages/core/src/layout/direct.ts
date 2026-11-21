@@ -5,6 +5,7 @@ import { absorb } from './frame';
 import { landing, takeSite } from './jumps';
 import { labelSpan } from './labels';
 import { flow, seg } from './lines';
+import { hSlot } from './slots';
 
 /** Допуск для сравнения координат, мм. */
 const EPS = 1e-6;
@@ -14,6 +15,15 @@ export function takeAll(frame: Frame, site: string): { ns: number[]; routes: Dir
   const { taken, routes, rest } = takeSite(frame.pending, site);
   frame.pending = rest;
   return { ns: taken, routes };
+}
+
+/**
+ * Выпускает линию маршрута, сливающегося с полосой, и, если у перехода — единственного блока ветки —
+ * есть точка вставки (7.9), её горизонтальный отрезок от вершины до полосы.
+ */
+export function emitRoute(out: Frame, r: DirectRoute, laneId: string, laneX: number): void {
+  out.lines.push(routeLine(r, laneId, laneX));
+  if (r.slot !== undefined) hSlot(out, r.slot, r.pts[0].y, r.pts[0].x, laneX);
 }
 
 /** Ордината последней точки маршрута: уровень, на котором он подходит к полосе. */
@@ -54,6 +64,8 @@ export function laneFromRoutes(
   let creator = routes[0];
   for (const r of routes) if (reachY(r) < reachY(creator)) creator = r;
   const yTop = reachY(creator);
+  if (creator.slot !== undefined)
+    hSlot(out, creator.slot, creator.pts[0].y, creator.pts[0].x, laneX);
   out.lines.push({
     id: `jump:${creator.jumpId}|${laneId}|${creator.owner}|c`,
     points: [...creator.pts, { x: laneX, y: yTop }, { x: laneX, y: yEnd }, { x: 0, y: yEnd }],
@@ -62,7 +74,7 @@ export function laneFromRoutes(
     startsOn: creator.startKind,
     endsOn: 'line',
   });
-  for (const r of routes) if (r !== creator) out.lines.push(routeLine(r, laneId, laneX));
+  for (const r of routes) if (r !== creator) emitRoute(out, r, laneId, laneX);
   out.right = Math.max(out.right, laneX);
 }
 

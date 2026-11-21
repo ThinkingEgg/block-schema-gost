@@ -644,6 +644,26 @@ export function layoutScheme(doc: GostDocument, schemeId: string, measurer?: Tex
 
 **Итерации.** Раскладка выполняется проходами. Проход 1 считает все разрешённые переходы прямыми. После раскладки каждый прямой маршрут проверяется на пересечения; провалившиеся помечаются «через соединители», и раскладка повторяется с учётом пометок. Пометки только добавляются, поэтому процесс сходится не более чем за `число переходов + 1` проходов.
 
+### 7.9 Точки вставки (для редактора)
+
+`Layout` дополняется полем `slots: LayoutSlot[]` (в `geometry/types.ts`):
+
+```ts
+export interface LayoutSlot {
+  ownerId: string;            // как в SlotRef (раздел 13)
+  field: ContainerField;
+  index: number;
+  x: number; y: number;       // точка на линии потока, мм, в тех же координатах, что и всё остальное
+}
+```
+
+- Слот `(owner, field, i)` означает «вставить перед i-м блоком контейнера» (`i = n` — в конец).
+- Точка слота лежит **на вертикальном отрезке линии потока** (`role: 'flow'`), по которому управление идёт к месту вставки (единственное исключение — ветка `then`, состоящая из одного перехода, который выходит прямо из вершины ромба (7.3, последняя строка): её входной слот — в середине горизонтального отрезка от вершины): для `i < n` — на линии, входящей в i-й блок контейнера, для `i = n` — на линии, выходящей из последнего блока контейнера к его концу; для пустого контейнера — на линии, проходящей через пустую ветку/тело. Если отрезок длиннее `1 мм`, точка — в его середине по вертикали.
+- Слоты создаются только для достижимых мест: `i = n` — только если последовательность до этого места имеет нормальный выход. Для каждого `SlotRef`, возвращаемого `allSlots(doc, schemeId)` (раздел 13) и достижимого, в `layout.slots` ровно один слот; и наоборот.
+- Слоты разных `SlotRef` не совпадают: расстояние между точками > 1 мм.
+- Слоты не влияют на геометрию и не рисуются в SVG; `checkLayout` их не проверяет. Порядок — в порядке обхода модели.
+- Если два контейнера имеют общий участок линии (например, конец тела `if` и место сразу после `if`), точки слотов всё равно различны: используются разные отрезки (до точки слияния и после неё).
+
 ## 8. SVG (`render/svg.ts`)
 
 ```ts
@@ -653,7 +673,7 @@ export function renderSvg(layout: Layout, opts?: { padding?: number }): string;
 - Корень: `<svg xmlns="http://www.w3.org/2000/svg" width="{W}mm" height="{H}mm" viewBox="{-p} {-p} {W} {H}">`, где `p = padding ?? 5`, `W = width + 2p`, `H = height + 2p`.
 - Числа — не более 3 знаков после запятой, без хвостовых нулей.
 - Символы — `<path>` по контуру из `shapes.ts`, `fill="none"`, `stroke="#000"`, `stroke-width="0.5"`. У «Предопределённого процесса» — две дополнительные вертикальные линии. У комментария — скобка «[».
-- Линии — `<polyline>` с `fill="none"`; штриховые — `stroke-dasharray="3 1.5"`, толщина `0.25`. Стрелка — `<polyline>` из двух отрезков длиной 3 под углом с полушириной 1 в последней точке.
+- Линии — `<polyline>` с `fill="none"`; штриховые — `stroke-dasharray="3 1.5"`, толщина `0.25`. Стрелка — открытая, `<polyline>` из трёх точек (задняя левая, остриё, задняя правая), толщина основной линии, `stroke-linejoin="round"`. Остриё — ровно в последней точке линии (на осевой целевой линии или контура символа), задние точки — на `arrowLength` назад вдоль последнего отрезка с боковым смещением ±`arrowHalfWidth`. Скругление соединения имеет радиус `lineWidth/2`, поэтому наконечник доходит до целевой линии на полную толщину и не выступает за её дальний край. «Митра» не годится: при остром угле она либо пробивает линию насквозь (остриё в последней точке), либо даёт визуальный зазор (остриё отодвинуто — последние ~0,5 мм тоньше 0,2 мм и при отрисовке пропадают).
 - Текст — `<text>` с `font-family="'GOST type B', 'GOST Type BU', 'ISOCPEUR', sans-serif"`, `font-size="{fontSize}"`, `font-style="italic"`; строки символа центрируются (`text-anchor="middle"`) по правилам 4.5. Специальные символы XML экранируются.
 - Порядок элементов детерминирован: символы → линии → подписи, в порядке массивов `Layout`.
 
@@ -704,6 +724,7 @@ export { renderSvg } from './render/svg';
 export { checkLayout, RULES } from './checks/rules';
 export { gostMeasurer } from './text/measure';
 export type * from './geometry/types';
+export * from './edit';                          // раздел 13: applyEdit, findNode, allSlots, …
 ```
 
 ## 11. Тесты
@@ -711,6 +732,66 @@ export type * from './geometry/types';
 - Юнит-тесты на каждый модуль.
 - `test/fixtures/*.gost`: для каждого — разбор без ошибок, `print(parse)` равен исходнику, раскладка каждой схемы проходит `checkLayout` без ошибок, SVG совпадает с golden-снапшотом.
 - Генеративный тест (fast-check): случайные корректные документы глубиной ≤ 4 (переходы только в допустимом контексте, без недостижимого кода) → round-trip DSL и `checkLayout` без ошибок для каждой схемы.
+
+## 13. Операции редактирования (`src/edit/`)
+
+Структурное редактирование модели — общее для веб-редактора (этап 2) и MCP (этап 5). Чистые функции без побочных эффектов: входной документ не изменяется, неизменённые поддеревья переиспользуются (structural sharing).
+
+```ts
+export type ContainerField = 'body' | 'then' | 'else' | 'default';
+
+// Место в контейнере. ownerId — id схемы (field 'body'), блока if ('then' | 'else'),
+// цикла ('body'), switch ('default') или варианта SwitchCase ('body').
+export interface SlotRef { ownerId: string; field: ContainerField; index: number }
+
+export type NewBlock =
+  | { kind: 'process' | 'input' | 'output' | 'call'; text: string }
+  | { kind: 'if'; cond: string; withElse?: boolean }
+  | { kind: 'for'; header: string }
+  | { kind: 'while' | 'do-while'; cond: string }
+  | { kind: 'switch'; expr: string; cases: string[]; withDefault?: boolean }
+  | { kind: 'break' } | { kind: 'continue' }
+  | { kind: 'return'; text?: string };
+
+export type EditOp =
+  | { op: 'insert'; at: SlotRef; block: NewBlock }
+  | { op: 'delete'; id: string }                          // блок или вариант switch
+  | { op: 'move'; id: string; to: SlotRef }               // блок
+  | { op: 'setText'; id: string; text: string }           // главный текст узла (см. ниже)
+  | { op: 'setAttr'; id: string; attr: 'comment' | 'pageBreak' | 'invert' | 'fallthrough' | 'startText' | 'endText';
+      value: string | boolean | null }                     // null / false — убрать
+  | { op: 'setElse'; id: string; present: boolean }       // if
+  | { op: 'setDefault'; id: string; present: boolean }    // switch
+  | { op: 'insertCase'; switchId: string; index: number; value: string }
+  | { op: 'setSetting'; key: keyof DocumentSettings; value: DocumentSettings[keyof DocumentSettings] }
+  | { op: 'setTitle'; title: string | null }
+  | { op: 'insertScheme'; index: number; kind: 'algorithm' | 'function'; name: string }
+  | { op: 'deleteScheme'; id: string };
+
+export type EditResult =
+  | { ok: true; doc: GostDocument; newIds: string[] }      // newIds — id созданных узлов в порядке обхода
+  | { ok: false; diagnostics: Diagnostic[] };              // документ не меняется
+
+export function applyEdit(doc: GostDocument, op: EditOp): EditResult;
+export function findNode(doc: GostDocument, id: string): NodeInfo | undefined;
+export function allSlots(doc: GostDocument, schemeId: string): SlotRef[];          // в порядке обхода
+export function validMoveTargets(doc: GostDocument, id: string): SlotRef[];        // слоты, куда move допустим
+export function pathOf(doc: GostDocument, id: string): number[] | undefined;
+export function nodeAtPath(doc: GostDocument, path: number[]): string | undefined; // id
+```
+
+`NodeInfo = { kind: 'scheme' | 'block' | 'case'; schemeId: string; node: Scheme | Block | SwitchCase; parent?: SlotRef; switchId?: string }` — `parent` есть только у блока (его место в контейнере), `switchId` — только у варианта.
+
+`ContainerField` и `SlotRef` объявляются в `model/types.ts` (их использует и `geometry/types.ts`), `edit/` их реэкспортирует.
+
+Правила:
+- **Корректность гарантируется.** Результат каждой операции проходит `validateDocument`; если появляются ошибки, операция отклоняется (`ok: false`) с этими диагностиками, документ не меняется. Так пользователь и нейросеть не могут получить схему, нарушающую правила (например, перенести `прервать` за пределы цикла).
+- Собственные ошибки операций: `EDIT-NOT-FOUND` (нет узла), `EDIT-BAD-SLOT` (нет такого контейнера или индекс вне `0..n`), `EDIT-WRONG-KIND` (операция неприменима к узлу), `EDIT-MOVE-INTO-SELF` (перенос блока внутрь самого себя), `EDIT-LAST-CASE` (удаление последнего варианта), `EDIT-LAST-SCHEME` (удаление последней схемы). Сообщения — на русском.
+- `setText`: process/input/output/call/return — `text` (для return пустая строка убирает текст); if/while/do-while — `cond`; for — `header`; switch — `expr`; вариант — `value`; схема — `name`.
+- `move`: `to` задаётся в нумерации **текущего** документа (до переноса) — так же, как `allSlots` и `layout.slots`: «поставить перед блоком, который сейчас стоит на месте `to.index`». Если блок стоит в том же контейнере на месте `k`, то слоты `k` и `k + 1` означают его же место (успешная операция, возвращается тот же объект документа), а для `to.index > k + 1` блок оказывается перед бывшим `to.index`-м блоком (итоговый индекс `to.index − 1`).
+- **ID.** Id существующих узлов не меняются. Новые узлы получают id `b<N>` (схемы — `s<N>`), где `N` — следующее число после максимального числового суффикса среди всех id документа данного вида; новые узлы нумеруются в порядке обхода.
+- Новые блоки создаются с пустыми телами (`then: []`, `body: []`, у `switch` — по варианту на каждую строку `cases` с пустыми телами; `withElse` → `else: []`, `withDefault` → `default: []`).
+- `pathOf`/`nodeAtPath` — путь индексов от документа: `[индекс схемы, …]`, где каждый следующий шаг — индекс в порядке «детей» узла: у `if` сначала блоки `then`, затем `else`; у `switch` — варианты, затем блоки `default`; у варианта — блоки тела. Нужны, чтобы сохранять выделение при повторном разборе текста (id после разбора меняются).
 
 ## 12. Открытые вопросы и отложенное
 

@@ -9,7 +9,7 @@
   <text x="48.75" y="42.5" font-family="'GOST type B', 'GOST Type BU', 'ISOCPEUR', sans-serif" font-size="2.5" font-style="italic" text-anchor="middle">Возврат -x</text>
   <polyline points="30,7.5 30,15" fill="none" stroke="#000" stroke-width="0.5"/>
   <polyline points="18.75,22.5 11.25,22.5 11.25,37.5" fill="none" stroke="#000" stroke-width="0.5"/>
-  <polyline points="10.25,34.5 11.25,37.5 12.25,34.5" fill="none" stroke="#000" stroke-width="0.5"/>
+  <polyline points="10.25,34.5 11.25,37.5 12.25,34.5" fill="none" stroke="#000" stroke-width="0.5" stroke-linejoin="round"/>
   <polyline points="41.25,22.5 48.75,22.5 48.75,37.5" fill="none" stroke="#000" stroke-width="0.5"/>
   <text x="17.75" y="22" font-family="'GOST type B', 'GOST Type BU', 'ISOCPEUR', sans-serif" font-size="2.5" font-style="italic" text-anchor="end">да</text>
   <text x="42.25" y="22" font-family="'GOST type B', 'GOST Type BU', 'ISOCPEUR', sans-serif" font-size="2.5" font-style="italic" text-anchor="start">нет</text>

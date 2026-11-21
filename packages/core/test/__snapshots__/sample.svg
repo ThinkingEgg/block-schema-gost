@@ -25,14 +25,14 @@
   <path d="M 42 12.5 L 40 12.5 L 40 21 L 42 21" fill="none" stroke="#000" stroke-width="0.5"/>
   <text x="43" y="18.5" font-family="'GOST type B', 'GOST Type BU', 'ISOCPEUR', sans-serif" font-size="3.5" font-style="italic" text-anchor="start">комментарий</text>
   <polyline points="21.25,7.5 21.25,12.5" fill="none" stroke="#000" stroke-width="0.5"/>
-  <polyline points="20.25,9.5 21.25,12.5 22.25,9.5" fill="none" stroke="#000" stroke-width="0.5"/>
+  <polyline points="20.25,9.5 21.25,12.5 22.25,9.5" fill="none" stroke="#000" stroke-width="0.5" stroke-linejoin="round"/>
   <polyline points="21.25,27.5 21.25,35" fill="none" stroke="#000" stroke-width="0.5"/>
-  <polyline points="20.25,32 21.25,35 22.25,32" fill="none" stroke="#000" stroke-width="0.5"/>
+  <polyline points="20.25,32 21.25,35 22.25,32" fill="none" stroke="#000" stroke-width="0.5" stroke-linejoin="round"/>
   <polyline points="32.5,20 40,20" fill="none" stroke="#000" stroke-width="0.25" stroke-dasharray="3 1.5"/>
   <polyline points="70,42.5 50,42.5" fill="none" stroke="#000" stroke-width="0.5"/>
-  <polyline points="53,41.5 50,42.5 53,43.5" fill="none" stroke="#000" stroke-width="0.5"/>
+  <polyline points="53,41.5 50,42.5 53,43.5" fill="none" stroke="#000" stroke-width="0.5" stroke-linejoin="round"/>
   <polyline points="60,45 60,50 70,50 70,70" fill="none" stroke="#000" stroke-width="0.5"/>
-  <polyline points="69,67 70,70 71,67" fill="none" stroke="#000" stroke-width="0.5"/>
+  <polyline points="69,67 70,70 71,67" fill="none" stroke="#000" stroke-width="0.5" stroke-linejoin="round"/>
   <text x="33" y="41.5" font-family="'GOST type B', 'GOST Type BU', 'ISOCPEUR', sans-serif" font-size="3.5" font-style="italic" text-anchor="start">да</text>
   <text x="9" y="41.5" font-family="'GOST type B', 'GOST Type BU', 'ISOCPEUR', sans-serif" font-size="3.5" font-style="italic" text-anchor="end">нет</text>
   <text x="33" y="48" font-family="'GOST type B', 'GOST Type BU', 'ISOCPEUR', sans-serif" font-size="2.5" font-style="italic" text-anchor="start">вариант 1</text>

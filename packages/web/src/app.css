@@ -1,0 +1,688 @@
+/* Токены цветов и шрифтов. */
+:root {
+  --color-bg: #f4f5f7;
+  --color-surface: #ffffff;
+  --color-canvas: #e6e9ee;
+  --color-text: #1d2430;
+  --color-muted: #667085;
+  --color-border: #d6dbe3;
+  --color-hover: #eef1f5;
+  --color-accent: #2563eb;
+  --color-error: #b42318;
+  --color-error-bg: #fef3f2;
+  --color-warning: #93370d;
+  --color-warning-bg: #fffaeb;
+  --color-info: #1d4ed8;
+  --color-info-bg: #eff6ff;
+  --paper-shadow: 0 1px 2px rgba(16, 24, 40, 0.08), 0 4px 16px rgba(16, 24, 40, 0.12);
+  --font-ui: system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-code: ui-monospace, 'Cascadia Code', Consolas, 'Courier New', monospace;
+  --radius: 6px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+}
+
+body {
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-ui);
+  font-size: 14px;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+
+/* Оболочка: весь экран занимает приложение, прокручиваются только панели. */
+.app {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.toolbar {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 6px 12px;
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.toolbar-group {
+  display: flex;
+  gap: 2px;
+}
+
+.toolbar button {
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: transparent;
+  white-space: nowrap;
+}
+
+.toolbar button:hover:not(:disabled) {
+  background: var(--color-hover);
+  border-color: var(--color-border);
+}
+
+.file-status {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--color-muted);
+}
+
+.toolbar-spacer {
+  flex: 1 1 auto;
+}
+
+.toolbar-hint {
+  color: var(--color-muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+/* Рабочая область: текст слева, схема справа; ширина левой панели задаётся inline. */
+.workspace {
+  display: grid;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  position: relative;
+}
+
+.pane-text {
+  background: var(--color-surface);
+}
+
+.splitter {
+  cursor: col-resize;
+  background: var(--color-border);
+  touch-action: none;
+}
+
+.splitter:hover {
+  background: var(--color-accent);
+}
+
+/* Текст DSL. */
+.text-editor {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.text-editor .cm-editor {
+  height: 100%;
+  font-size: 14px;
+}
+
+.text-editor .cm-scroller {
+  font-family: var(--font-code);
+  line-height: 1.5;
+  overflow: auto;
+}
+
+.text-editor .cm-gutters {
+  background: var(--color-surface);
+  border-right: 1px solid var(--color-border);
+  color: var(--color-muted);
+}
+
+/* Схема. */
+.scheme-tabs {
+  display: flex;
+  gap: 2px;
+  flex: 0 0 auto;
+  padding: 6px 8px 0;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.scheme-tab {
+  flex: 0 0 auto;
+  max-width: 260px;
+  padding: 6px 12px;
+  border: 1px solid transparent;
+  border-bottom: none;
+  border-radius: var(--radius) var(--radius) 0 0;
+  background: transparent;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--color-muted);
+}
+
+.scheme-tab:hover {
+  color: var(--color-text);
+  background: var(--color-hover);
+}
+
+.scheme-tab-active {
+  color: var(--color-text);
+  background: var(--color-canvas);
+  border-color: var(--color-border);
+}
+
+.canvas {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  position: relative;
+  background: var(--color-canvas);
+}
+
+.zoombar {
+  position: absolute;
+  top: 8px;
+  right: 12px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  box-shadow: var(--paper-shadow);
+}
+
+.zoombar button {
+  min-width: 28px;
+  height: 26px;
+  padding: 0 6px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+}
+
+.zoombar button:hover {
+  background: var(--color-hover);
+}
+
+.zoombar button[aria-pressed='true'] {
+  background: var(--color-canvas);
+}
+
+.zoom-value {
+  min-width: 46px;
+  padding: 0 6px;
+  text-align: right;
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.canvas-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding: 24px;
+}
+
+/* Лист: белый фон, тень, размер в миллиметрах (CSS mm при 96 dpi). */
+.paper {
+  position: relative;
+  margin: 0 auto;
+  background: #fff;
+  box-shadow: var(--paper-shadow);
+  flex: 0 0 auto;
+}
+
+.paper-svg {
+  position: absolute;
+  inset: 0;
+}
+
+.paper-svg > svg,
+.interaction {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.paper-svg > svg {
+  overflow: visible;
+}
+
+.interaction {
+  pointer-events: none;
+}
+
+/* Только мишени принимают указатель; рамки, маркеры и копия блока — нет. */
+.interaction rect[data-id] {
+  pointer-events: all;
+  cursor: pointer;
+}
+
+.frame {
+  fill: none;
+  stroke-width: 0.4;
+  pointer-events: none;
+}
+
+.frame-selected {
+  stroke: var(--color-accent);
+}
+
+.frame-hover {
+  stroke: var(--color-accent);
+  stroke-opacity: 0.45;
+}
+
+.ghost rect {
+  fill: var(--color-accent);
+  fill-opacity: 0.12;
+  stroke: var(--color-accent);
+  stroke-width: 0.25;
+  stroke-opacity: 0.7;
+  opacity: 0.7;
+}
+
+.ghost text {
+  fill: var(--color-text);
+  opacity: 0.7;
+}
+
+.slot-marker {
+  fill: #fff;
+  stroke: var(--color-accent);
+  stroke-width: 0.3;
+}
+
+.slot-active {
+  fill: var(--color-accent);
+  stroke: var(--color-accent);
+  stroke-width: 0.3;
+}
+
+.slot-line {
+  stroke: var(--color-accent);
+  stroke-width: 0.4;
+}
+
+.banner {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.banner-error {
+  background: var(--color-error-bg);
+  color: var(--color-error);
+}
+
+.banner-warning {
+  background: var(--color-warning-bg);
+  color: var(--color-warning);
+}
+
+.banner-text {
+  flex: 1 1 auto;
+}
+
+.banner-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.banner-actions button {
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid currentColor;
+  border-radius: var(--radius);
+  background: var(--color-surface);
+}
+
+.notice {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: min(420px, calc(100% - 24px));
+  padding: 8px 8px 8px 14px;
+  border-radius: var(--radius);
+  box-shadow: var(--paper-shadow);
+}
+
+.notice-info {
+  background: var(--color-info-bg);
+  color: var(--color-info);
+}
+
+.notice-error {
+  background: var(--color-error-bg);
+  color: var(--color-error);
+}
+
+.notice-text {
+  flex: 1 1 auto;
+}
+
+.notice-close {
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font-size: 16px;
+  line-height: 1;
+}
+
+/* Настройки документа. */
+.settings-menu {
+  position: relative;
+}
+
+.settings-toggle {
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: transparent;
+  white-space: nowrap;
+}
+
+.settings-toggle::after {
+  content: ' ▾';
+}
+
+.settings-toggle:hover,
+.settings-toggle[aria-expanded='true'] {
+  background: var(--color-hover);
+  border-color: var(--color-border);
+}
+
+.settings-panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 30;
+  display: grid;
+  gap: 8px;
+  width: 320px;
+  padding: 12px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  box-shadow: var(--paper-shadow);
+}
+
+.settings-row {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr;
+  align-items: center;
+  gap: 8px;
+}
+
+.settings-row select,
+.settings-row input {
+  min-width: 0;
+  height: 28px;
+  padding: 0 6px;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  background: var(--color-surface);
+}
+
+/* Диагностика. */
+.diagnostics {
+  display: flex;
+  flex-direction: column;
+  max-height: 170px;
+  min-height: 0;
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.diagnostics-collapsed {
+  max-height: none;
+}
+
+.diagnostics-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 30px;
+  padding: 0 12px;
+  border: none;
+  background: transparent;
+  text-align: left;
+}
+
+.diagnostics-title {
+  font-weight: 600;
+}
+
+.diagnostics-summary {
+  color: var(--color-muted);
+}
+
+.diagnostics-body {
+  min-height: 0;
+  overflow: auto;
+  padding: 0 12px 10px;
+}
+
+.diagnostics-empty {
+  margin: 4px 0;
+  color: var(--color-muted);
+}
+
+.diagnostic-group h3 {
+  margin: 6px 0 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-muted);
+}
+
+.diagnostic-group ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.diagnostic-group li {
+  padding: 2px 0;
+  font-family: var(--font-code);
+  font-size: 13px;
+}
+
+.diag-error {
+  color: var(--color-error);
+}
+
+.diag-warning {
+  color: var(--color-warning);
+}
+
+.diag-position {
+  padding: 0 4px;
+  border: none;
+  border-radius: 3px;
+  background: transparent;
+  color: inherit;
+  font-family: var(--font-code);
+  text-decoration: underline;
+}
+
+.diag-position:disabled {
+  text-decoration: none;
+  cursor: default;
+}
+
+.diag-code {
+  color: var(--color-muted);
+}
+
+.pane-canvas :focus-visible,
+.pane-text :focus-visible,
+.toolbar :focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+
+/* Панель свойств: поверх холста справа. */
+.properties {
+  position: absolute;
+  top: 52px;
+  right: 12px;
+  z-index: 6;
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  width: 280px;
+  max-height: calc(100% - 120px);
+  overflow: auto;
+  padding: 12px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  box-shadow: var(--paper-shadow);
+}
+
+.properties-title {
+  font-weight: 600;
+}
+
+.props-row {
+  display: grid;
+  gap: 3px;
+}
+
+.props-label {
+  color: var(--color-muted);
+  font-size: 12px;
+}
+
+.props-row input,
+.props-row textarea,
+.props-variant input {
+  width: 100%;
+  min-width: 0;
+  padding: 4px 6px;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  background: var(--color-surface);
+  font-family: var(--font-code);
+  font-size: 13px;
+}
+
+.props-row textarea {
+  resize: vertical;
+}
+
+.props-check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.props-group {
+  display: grid;
+  gap: 6px;
+}
+
+.props-variant {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 6px;
+  padding: 6px;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+}
+
+.props-variant .props-check {
+  grid-column: 1;
+}
+
+.props-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.props-buttons button,
+.props-group > button,
+.props-variant > button {
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+}
+
+.props-buttons button:hover,
+.props-group > button:hover,
+.props-variant > button:hover {
+  background: var(--color-hover);
+}
+
+/* Палитра вставки на панели инструментов. */
+.toolbar {
+  flex-wrap: wrap;
+}
+
+.palette {
+  flex-wrap: wrap;
+}
+
+.palette-button {
+  font-size: 13px;
+}
+
+/* Подсветка строки выделенного блока в редакторе. */
+.text-editor .cm-selected-line {
+  background: rgba(37, 99, 235, 0.08);
+}

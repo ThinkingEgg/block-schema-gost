@@ -7,7 +7,8 @@ import { blockFrame, composeBlocks, type Env } from './blocks';
 import { landing } from './jumps';
 import { laneFromRoutes, takeAll } from './direct';
 import { placeSymbol, symbolFrame, attachComment } from './symbols';
-import { sequence } from './sequence';
+import { sequence, type SlotOwner } from './sequence';
+import { bodyEnd, bodyEntry, endReachable, newOwner, type LoopSlots } from './slots';
 
 /**
  * Фрейм схемы (раздел 7.2): терминатор «Начало», тело, при необходимости посадочные места переходов
@@ -34,8 +35,21 @@ export function schemeFrame(ctx: Ctx, env: Env, scheme: Scheme): Frame {
   out.right = p.b / 2;
   const y0 = startSym.h + p.vGap;
 
-  const body = bodyFrame(ctx, env, scheme);
+  // Тело схемы — контейнер точек вставки (раздел 7.9); последний return без текста не рисуется.
+  const owner = newOwner(ctx, scheme.id, 'body');
+  const lastBlock = scheme.body[scheme.body.length - 1];
+  const sl: LoopSlots = {
+    owner,
+    n: scheme.body.length,
+    dropped:
+      env.settings.returnStyle === 'line' &&
+      lastBlock?.kind === 'return' &&
+      lastBlock.text === undefined,
+    endOk: endReachable(scheme.body),
+  };
+  const body = bodyFrame(ctx, env, scheme, owner);
   out.lines.push(flow(seg({ x: 0, y: startSym.h }, { x: 0, y: y0 }), 'symbol', body.entry));
+  bodyEntry(out, sl, 0, startSym.h, y0);
   absorb(out, body, 0, y0);
   out.left = Math.max(out.left, body.left);
   out.right = Math.max(out.right, body.right);
@@ -58,6 +72,7 @@ export function schemeFrame(ctx: Ctx, env: Env, scheme: Scheme): Frame {
     // Подписи, свисающие из тела, не должны попасть на полосу возврата (GOST-LABEL-OVERLAP).
     endTop = bodyBottom + Math.max(p.vGap, body.hang + p.vGap / 2);
     out.lines.push(flow(seg({ x: 0, y: bodyBottom }, { x: 0, y: endTop }), body.exit, 'symbol'));
+    bodyEnd(out, sl, 0, bodyBottom, endTop);
     yB = endTop - p.vGap / 2;
   } else if (body.hasExit) {
     const L = landing(ctx, retNs, true, body.exit);
@@ -66,6 +81,7 @@ export function schemeFrame(ctx: Ctx, env: Env, scheme: Scheme): Frame {
     const lowY = bodyBottom + L.height;
     endTop = lowY + p.vGap;
     out.lines.push(flow(seg({ x: 0, y: lowY }, { x: 0, y: endTop }), 'free', 'symbol'));
+    bodyEnd(out, sl, 0, lowY, endTop);
     yB = endTop - p.vGap / 2;
   } else if (retNs.length > 0) {
     // Тело не выходит: посадочный отрезок без входящей линии сверху.
@@ -106,12 +122,12 @@ export function schemeFrame(ctx: Ctx, env: Env, scheme: Scheme): Frame {
 }
 
 /** Тело схемы с учётом последнего `return` верхнего уровня (см. комментарий к schemeFrame). */
-function bodyFrame(ctx: Ctx, env: Env, scheme: Scheme): Frame {
+function bodyFrame(ctx: Ctx, env: Env, scheme: Scheme, owner: SlotOwner): Frame {
   const { settings } = env;
   const blocks = scheme.body;
   const last = blocks[blocks.length - 1];
   if (settings.returnStyle !== 'line' || last === undefined || last.kind !== 'return') {
-    return composeBlocks(ctx, env, blocks);
+    return composeBlocks(ctx, env, blocks, owner);
   }
   const frames = blocks.slice(0, -1).map((b) => blockFrame(ctx, env, b));
   if (last.text !== undefined) {
@@ -121,5 +137,5 @@ function bodyFrame(ctx: Ctx, env: Env, scheme: Scheme): Frame {
     if (last.comment !== undefined) attachComment(ctx, f, last.id, last.comment, sym);
     frames.push(f);
   }
-  return sequence(ctx, frames);
+  return sequence(ctx, frames, owner);
 }

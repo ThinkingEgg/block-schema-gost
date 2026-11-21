@@ -226,7 +226,7 @@ function commentSupported(block: Block, settings: DocumentSettings): boolean {
 }
 
 /** Блок завершает последовательность: управление не доходит до следующего блока. */
-function terminates(block: Block): boolean {
+export function terminates(block: Block): boolean {
   switch (block.kind) {
     case 'break':
     case 'continue':
@@ -243,7 +243,7 @@ function terminates(block: Block): boolean {
   }
 }
 
-function sequenceTerminates(blocks: Block[]): boolean {
+export function sequenceTerminates(blocks: Block[]): boolean {
   return blocks.length > 0 && terminates(blocks[blocks.length - 1]!);
 }
 

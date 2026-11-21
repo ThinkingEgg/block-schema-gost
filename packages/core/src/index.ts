@@ -12,3 +12,4 @@ export { renderSvg } from './render/svg';
 export { profileFor, type Profile } from './geometry/profile';
 export { checkLayout, RULES } from './checks/rules';
 export type { Rule } from './checks/rules';
+export * from './edit';
