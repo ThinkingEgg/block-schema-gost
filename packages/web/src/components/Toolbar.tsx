@@ -1,5 +1,5 @@
 import type { MouseEvent } from 'react';
-import { t, type MessageKey } from '../i18n';
+import { t, useI18n, type MessageKey } from '../i18n';
 import type { FileController, FileSession } from '../files/FileController';
 import { PALETTE, type PaletteEntry } from '../model/edit';
 import type { EditorState, EditorStore } from '../store/EditorStore';
@@ -30,6 +30,7 @@ const PALETTE_LABELS: Record<PaletteEntry['kind'], MessageKey> = {
 
 /** Панель инструментов: файл, отмена и повтор, палитра вставки, настройки документа. */
 export function Toolbar({ state, store, controller, session, onInsert }: ToolbarProps) {
+  useI18n();
   const { file } = state;
   const hasSelection = state.selection !== null;
   return (
@@ -87,7 +88,9 @@ export function Toolbar({ state, store, controller, session, onInsert }: Toolbar
       </div>
       <div className="toolbar-spacer" />
       {!session.supportsWatch && <span className="toolbar-hint">{t('file.watchHint')}</span>}
-      <SettingsMenu store={store} state={state} />
+      <div className="toolbar-actions">
+        <SettingsMenu store={store} state={state} />
+      </div>
     </header>
   );
 }

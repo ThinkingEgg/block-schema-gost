@@ -1,5 +1,5 @@
 import type { GostDocument } from '@gost/core';
-import { t } from '../i18n';
+import { t, useI18n } from '../i18n';
 
 interface SchemeTabsProps {
   doc: GostDocument;
@@ -9,6 +9,7 @@ interface SchemeTabsProps {
 
 /** Вкладки схем документа. */
 export function SchemeTabs({ doc, activeSchemeId, onSelect }: SchemeTabsProps) {
+  useI18n();
   return (
     <div className="scheme-tabs" role="tablist" aria-label={t('canvas.schemes')}>
       {doc.schemes.map((scheme) => {

@@ -5,9 +5,10 @@ import {
   useState,
   type CSSProperties,
   type MouseEvent,
+  type PointerEvent as ReactPointerEvent,
 } from 'react';
 import type { GostDocument } from '@gost/core';
-import { t } from '../i18n';
+import { t, useI18n } from '../i18n';
 import { useCanvasPointer } from '../interaction/useCanvasPointer';
 import { PAGE_PADDING_MM, type RenderedScheme } from '../store/derive';
 import type { EditorStore } from '../store/EditorStore';
@@ -40,12 +41,14 @@ interface CanvasProps {
 
 /** Холст: SVG схемы, слой взаимодействия, выделение, перетаскивание и масштаб. */
 export function Canvas({ store, doc, rendered, selection, onActivate }: CanvasProps) {
+  useI18n();
   const scrollRef = useRef<HTMLDivElement>(null);
   const paperRef = useRef<HTMLDivElement>(null);
   const [mode, setMode] = useState<ZoomMode>({ kind: 'fit' });
   const [viewportWidth, setViewportWidth] = useState(0);
   const zoomRef = useRef(1);
-  const pendingScroll = useRef<{ left: number; top: number } | null>(null);
+  /** Точка схемы под курсором при Ctrl+колесе: доля листа и позиция курсора в области прокрутки. */
+  const pendingAnchor = useRef<{ fx: number; fy: number; x: number; y: number } | null>(null);
 
   const { layout, svg } = rendered;
   const widthMm = layout.width + 2 * PAGE_PADDING_MM;
@@ -83,11 +86,18 @@ export function Canvas({ store, doc, rendered, selection, onActivate }: CanvasPr
 
   useLayoutEffect(() => {
     const el = scrollRef.current;
-    const pending = pendingScroll.current;
-    if (el === null || pending === null) return;
-    pendingScroll.current = null;
-    el.scrollLeft = pending.left;
-    el.scrollTop = pending.top;
+    const paper = paperRef.current;
+    const anchor = pendingAnchor.current;
+    if (el === null || paper === null || anchor === null) return;
+    pendingAnchor.current = null;
+    const scRect = el.getBoundingClientRect();
+    const pRect = paper.getBoundingClientRect();
+    if (pRect.width <= 0 || pRect.height <= 0) return;
+    // Положение листа в координатах содержимого области прокрутки (с учётом полей и центрирования).
+    const paperLeft = pRect.left - scRect.left + el.scrollLeft;
+    const paperTop = pRect.top - scRect.top + el.scrollTop;
+    el.scrollLeft = paperLeft + anchor.fx * pRect.width - anchor.x;
+    el.scrollTop = paperTop + anchor.fy * pRect.height - anchor.y;
   }, [zoom]);
 
   useEffect(() => {
@@ -110,19 +120,55 @@ export function Canvas({ store, doc, rendered, selection, onActivate }: CanvasPr
   /** Масштаб с сохранением точки под курсором. Координаты — относительно видимой области. */
   function zoomAround(factor: number, cursorX: number, cursorY: number): void {
     const el = scrollRef.current;
+    const paper = paperRef.current;
     const previous = zoomRef.current;
     const next = clampZoom(previous * factor);
     if (el === null || next === previous) return;
-    const contentX = el.scrollLeft + cursorX;
-    const contentY = el.scrollTop + cursorY;
-    const ratio = next / previous;
-    pendingScroll.current = { left: contentX * ratio - cursorX, top: contentY * ratio - cursorY };
+    if (paper !== null) {
+      const scRect = el.getBoundingClientRect();
+      const pRect = paper.getBoundingClientRect();
+      const clientX = scRect.left + cursorX;
+      const clientY = scRect.top + cursorY;
+      const inside =
+        pRect.width > 0 &&
+        pRect.height > 0 &&
+        clientX >= pRect.left &&
+        clientX <= pRect.right &&
+        clientY >= pRect.top &&
+        clientY <= pRect.bottom;
+      pendingAnchor.current = inside
+        ? {
+            fx: (clientX - pRect.left) / pRect.width,
+            fy: (clientY - pRect.top) / pRect.height,
+            x: cursorX,
+            y: cursorY,
+          }
+        : null;
+    }
     setMode({ kind: 'manual', value: next });
   }
 
   function zoomBy(factor: number): void {
+    pendingAnchor.current = null;
     setMode({ kind: 'manual', value: clampZoom(zoomRef.current * factor) });
   }
+
+  function setZoom(mode: ZoomMode): void {
+    pendingAnchor.current = null;
+    setMode(mode);
+  }
+
+  /** Клик по серому полю вокруг листа (пустое место холста) снимает выделение. */
+  const onBackgroundPointerDown = (event: ReactPointerEvent<HTMLDivElement>): void => {
+    if (event.button !== 0) return;
+    const target = event.target;
+    if (target instanceof Element && target.closest('.paper') !== null) return;
+    const el = event.currentTarget;
+    const rect = el.getBoundingClientRect();
+    if (event.clientX - rect.left >= el.clientWidth || event.clientY - rect.top >= el.clientHeight)
+      return; // полоса прокрутки
+    store.select(null);
+  };
 
   const onDoubleClick = (event: MouseEvent<HTMLDivElement>): void => {
     const target = event.target instanceof Element ? event.target.closest('[data-id]') : null;
@@ -148,7 +194,7 @@ export function Canvas({ store, doc, rendered, selection, onActivate }: CanvasPr
         </button>
         <button
           type="button"
-          onClick={() => setMode({ kind: 'manual', value: 1 })}
+          onClick={() => setZoom({ kind: 'manual', value: 1 })}
           title={t('zoom.actual')}
         >
           {t('zoom.actual')}
@@ -163,20 +209,21 @@ export function Canvas({ store, doc, rendered, selection, onActivate }: CanvasPr
         </button>
         <button
           type="button"
-          onClick={() => setMode({ kind: 'fit' })}
+          onClick={() => setZoom({ kind: 'fit' })}
           aria-pressed={mode.kind === 'fit'}
         >
           {t('zoom.fit')}
         </button>
         <span className="zoom-value">{Math.round(zoom * 100)}%</span>
       </div>
-      <div className="canvas-scroll" ref={scrollRef}>
+      <div className="canvas-scroll" ref={scrollRef} onPointerDown={onBackgroundPointerDown}>
         <div
           className="paper"
           ref={paperRef}
           style={paperStyle}
           onPointerDown={onPointerDown}
           onDoubleClick={onDoubleClick}
+          onDragStart={(event) => event.preventDefault()}
         >
           <div className="paper-svg" dangerouslySetInnerHTML={{ __html: svg }} />
           <InteractionLayer

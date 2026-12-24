@@ -80,6 +80,7 @@ button:disabled {
 
 .toolbar-group {
   display: flex;
+  flex-wrap: wrap;
   gap: 2px;
 }
 
@@ -107,6 +108,13 @@ button:disabled {
 
 .toolbar-spacer {
   flex: 1 1 auto;
+}
+
+/* Даже при переносе на новую строку оба меню раскрываются от правого края. */
+.toolbar-actions {
+  display: flex;
+  margin-left: auto;
+  gap: 12px;
 }
 
 .toolbar-hint {
@@ -204,6 +212,14 @@ button:disabled {
   border-color: var(--color-border);
 }
 
+.canvas-area {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
 .canvas {
   display: flex;
   flex-direction: column;
@@ -214,6 +230,8 @@ button:disabled {
 }
 
 .zoombar {
+  max-width: calc(100% - 24px);
+  overflow-x: auto;
   position: absolute;
   top: 8px;
   right: 12px;
@@ -229,6 +247,8 @@ button:disabled {
 }
 
 .zoombar button {
+  white-space: nowrap;
+  flex-shrink: 0;
   min-width: 28px;
   height: 26px;
   padding: 0 6px;
@@ -267,6 +287,8 @@ button:disabled {
   background: #fff;
   box-shadow: var(--paper-shadow);
   flex: 0 0 auto;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .paper-svg {
@@ -451,7 +473,9 @@ button:disabled {
   z-index: 30;
   display: grid;
   gap: 8px;
-  width: 320px;
+  width: min(320px, calc(100vw - 24px));
+  max-height: 65dvh;
+  overflow: auto;
   padding: 12px;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
@@ -575,6 +599,7 @@ button:disabled {
 
 /* Панель свойств: поверх холста справа. */
 .properties {
+  max-width: calc(100% - 24px);
   position: absolute;
   top: 52px;
   right: 12px;
@@ -583,7 +608,7 @@ button:disabled {
   align-content: start;
   gap: 8px;
   width: 280px;
-  max-height: calc(100% - 120px);
+  max-height: calc(100% - 140px);
   overflow: auto;
   padding: 12px;
   background: var(--color-surface);

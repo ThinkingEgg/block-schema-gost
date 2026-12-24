@@ -14,7 +14,7 @@ import {
   type Scheme,
   type SwitchCase,
 } from '@gost/core';
-import { t, type MessageKey } from '../i18n';
+import { t, useI18n, type MessageKey } from '../i18n';
 import type { FocusBus } from '../ui/focusBus';
 import { commentAllowed } from '../model/edit';
 import { moveSelected, deleteSelected } from '../model/actions';
@@ -371,6 +371,7 @@ interface PropertiesPanelProps {
 
 /** Панель свойств справа поверх холста; видна, когда что-то выделено. */
 export function PropertiesPanel({ store, doc, selection, focusBus }: PropertiesPanelProps) {
+  useI18n();
   const mainRef = useRef<HTMLInputElement | HTMLTextAreaElement>(null);
   const [tick, setTick] = useState(0);
 

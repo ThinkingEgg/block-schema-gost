@@ -164,10 +164,13 @@ export const TextEditor = forwardRef<TextEditorHandle, TextEditorProps>(function
 
       const line = selectedLineOf({ text, doc, selection });
       const moveCursor = selectionChanged && line !== null;
+      const textChanged = view.state.doc.toString() !== text;
       const highlightChanged = line !== highlightRef.current;
       highlightRef.current = line;
-      const effects = highlightChanged ? [setSelectedLine.of(line)] : [];
-      if (view.state.doc.toString() !== text) {
+      // При замене документа (например, правка из панели свойств или Undo) заново ставим
+      // подсветку выделенной строки: старая позиция декорации не переносится на новый текст.
+      const effects = highlightChanged || textChanged ? [setSelectedLine.of(line)] : [];
+      if (textChanged) {
         view.dispatch({
           changes: { from: 0, to: view.state.doc.length, insert: text },
           selection: { anchor: anchorFor(view, text, moveCursor ? line : null) },

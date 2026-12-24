@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import type { Diagnostic } from '@gost/core';
-import { t } from '../i18n';
+import { t, useI18n } from '../i18n';
 import type { RenderedScheme } from '../store/derive';
 
 interface DiagnosticsPanelProps {
@@ -23,6 +23,7 @@ export function DiagnosticsPanel({
   onReveal,
   onSelectBlock,
 }: DiagnosticsPanelProps) {
+  useI18n();
   const [open, setOpen] = useState(true);
   const textErrors = textDiagnostics.filter((d) => d.severity === 'error');
   const layoutWarnings = rendered.layout.diagnostics;

@@ -231,11 +231,32 @@ describe('меню настроек', () => {
     const toggle = screen.getByRole('button', { name: 'Настройки' });
     fireEvent.click(toggle);
     expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(screen.queryByRole('combobox', { name: 'Циклы' })).toBeNull();
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
     fireEvent.click(toggle);
     fireEvent.pointerDown(document.body);
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('черновик заголовка применяется при щелчке вне меню, а Esc его откатывает', () => {
+    const store = new EditorStore();
+    render(<SettingsMenu store={store} state={store.getState()} />);
+    const toggle = screen.getByRole('button', { name: 'Настройки' });
+    fireEvent.click(toggle);
+    let input = screen.getByLabelText('Заголовок');
+    fireEvent.change(input, { target: { value: 'Черновик' } });
+    fireEvent.pointerDown(document.body);
+    expect(store.getState().doc.title).toBe('Черновик');
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(toggle);
+    input = screen.getByLabelText('Заголовок');
+    fireEvent.change(input, { target: { value: 'Не сохранять' } });
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(store.getState().doc.title).toBe('Черновик');
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(toggle);
+    expect((screen.getByLabelText('Заголовок') as HTMLInputElement).value).toBe('Черновик');
   });
 
   it('смена настройки печатается в документ и меняет язык ключевых слов', () => {

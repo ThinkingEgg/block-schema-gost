@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
+import { initLanguage } from './i18n';
 import { idbAutosaveStorage } from './files/autosave';
 import { FileController } from './files/FileController';
 import { createFileService } from './files/service';
@@ -29,6 +30,8 @@ if (import.meta.env.DEV) {
     },
   });
 }
+
+initLanguage();
 
 const root = document.getElementById('root');
 if (root === null) throw new Error('не найден элемент #root');

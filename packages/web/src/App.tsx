@@ -17,7 +17,7 @@ import { Toolbar } from './components/Toolbar';
 import { cancelDragSession } from './interaction/dragSession';
 import type { FileController } from './files/FileController';
 import { useFileSession } from './files/useFileSession';
-import { t } from './i18n';
+import { initLanguage, t, useI18n } from './i18n';
 import { installShortcuts } from './keyboard/shortcuts';
 import { focusesAfterInsert, paletteEntryFor, type PaletteEntry } from './model/edit';
 import { deleteSelected, insertBlock, moveSelected, selectStep } from './model/actions';
@@ -30,10 +30,11 @@ import { readPref, writePref } from './ui/prefs';
 const LEFT_PANE_KEY = 'leftWidth';
 const LEFT_PANE_SHARE = 0.45;
 const MIN_PANE_PX = 220;
+const MIN_CANVAS_PX = 320;
 const SPLITTER_PX = 6;
 
 function clampLeftWidth(width: number, containerWidth: number): number {
-  const max = Math.max(MIN_PANE_PX, containerWidth - MIN_PANE_PX - SPLITTER_PX);
+  const max = Math.max(MIN_PANE_PX, containerWidth - MIN_CANVAS_PX - SPLITTER_PX);
   return Math.round(Math.min(Math.max(width, MIN_PANE_PX), max));
 }
 
@@ -53,6 +54,7 @@ export interface AppProps {
 export function App({ store, controller }: AppProps) {
   const state = useEditor(store);
   const session = useFileSession(controller);
+  const language = useI18n();
   const editorRef = useRef<TextEditorHandle>(null);
   const workspaceRef = useRef<HTMLElement>(null);
   const [focusBus] = useState(() => new FocusBus());
@@ -103,11 +105,16 @@ export function App({ store, controller }: AppProps) {
   );
 
   useEffect(() => {
+    initLanguage();
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.lang = language;
     document.title = t('app.title', {
       dirty: state.file.dirty ? t('app.dirtyMark') : '',
       name: state.file.name,
     });
-  }, [state.file.dirty, state.file.name]);
+  }, [language, state.file.dirty, state.file.name]);
 
   const startResize = (event: ReactPointerEvent<HTMLDivElement>): void => {
     const workspace = workspaceRef.current;
@@ -140,7 +147,9 @@ export function App({ store, controller }: AppProps) {
       <main
         className="workspace"
         ref={workspaceRef}
-        style={{ gridTemplateColumns: `${leftWidth}px ${SPLITTER_PX}px minmax(0, 1fr)` }}
+        style={{
+          gridTemplateColumns: `min(${leftWidth}px, max(45%, 100% - ${MIN_CANVAS_PX + SPLITTER_PX}px)) ${SPLITTER_PX}px minmax(0, 1fr)`,
+        }}
       >
         <section className="pane pane-text" aria-label={t('text.label')}>
           <TextEditor ref={editorRef} store={store} />
@@ -176,25 +185,27 @@ export function App({ store, controller }: AppProps) {
               {t('banner.external')}
             </Banner>
           )}
-          <Canvas
-            store={store}
-            doc={state.doc}
-            rendered={rendered}
-            selection={state.selection}
-            onActivate={(id) => {
-              store.select(id);
-              focusBus.request();
-            }}
-          />
-          {state.selection !== null && (
-            <PropertiesPanel
+          <div className="canvas-area">
+            <Canvas
               store={store}
               doc={state.doc}
+              rendered={rendered}
               selection={state.selection}
-              focusBus={focusBus}
+              onActivate={(id) => {
+                store.select(id);
+                focusBus.request();
+              }}
             />
-          )}
-          {state.notice !== null && <Notice notice={state.notice} onClose={clearNotice} />}
+            {state.selection !== null && (
+              <PropertiesPanel
+                store={store}
+                doc={state.doc}
+                selection={state.selection}
+                focusBus={focusBus}
+              />
+            )}
+            {state.notice !== null && <Notice notice={state.notice} onClose={clearNotice} />}
+          </div>
         </section>
       </main>
       <DiagnosticsPanel

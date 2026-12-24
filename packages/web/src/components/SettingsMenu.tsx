@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { DocumentSettings } from '@gost/core';
-import { t, type MessageKey } from '../i18n';
+import { setLanguage, t, useI18n, type MessageKey } from '../i18n';
 import type { EditorState, EditorStore } from '../store/EditorStore';
 
 interface SettingsMenuProps {
@@ -38,19 +38,39 @@ function SelectRow({ label, value, options, onChange }: SelectRowProps) {
 /** Выпадающее меню «Настройки»: каждое изменение — операция редактирования документа. */
 export function SettingsMenu({ state, store }: SettingsMenuProps) {
   const { settings, title } = state.doc;
+  const language = useI18n();
   const [open, setOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const [titleDraft, setTitleDraft] = useState(title ?? '');
+  const titleRef = useRef<string | null | undefined>(title);
+  const draftRef = useRef(title ?? '');
+
+  const updateTitleDraft = (value: string): void => {
+    draftRef.current = value;
+    setTitleDraft(value);
+  };
+
+  const commitTitle = (): void => {
+    const next = draftRef.current.trim() === '' ? null : draftRef.current;
+    if ((titleRef.current ?? null) === next) return;
+    const result = store.edit({ op: 'setTitle', title: next });
+    if (result.ok) titleRef.current = next;
+  };
 
   /** Закрытие по клику вне меню и по Esc (раздел 10). */
   useEffect(() => {
     if (!open) return undefined;
     const onDown = (event: PointerEvent): void => {
-      if (menuRef.current !== null && !menuRef.current.contains(event.target as Node))
+      if (menuRef.current !== null && !menuRef.current.contains(event.target as Node)) {
+        commitTitle();
         setOpen(false);
+      }
     };
     const onKey = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') setOpen(false);
+      if (event.key === 'Escape') {
+        updateTitleDraft(titleRef.current ?? '');
+        setOpen(false);
+      }
     };
     document.addEventListener('pointerdown', onDown);
     document.addEventListener('keydown', onKey);
@@ -61,6 +81,8 @@ export function SettingsMenu({ state, store }: SettingsMenuProps) {
   }, [open]);
 
   useEffect(() => {
+    titleRef.current = title;
+    draftRef.current = title ?? '';
     setTitleDraft(title ?? '');
   }, [title]);
 
@@ -71,19 +93,20 @@ export function SettingsMenu({ state, store }: SettingsMenuProps) {
     store.edit({ op: 'setSetting', key, value });
   };
 
-  const commitTitle = (): void => {
-    const next = titleDraft.trim() === '' ? null : titleDraft;
-    if ((title ?? null) === next) return;
-    store.edit({ op: 'setTitle', title: next });
-  };
-
   return (
     <div className="settings-menu" ref={menuRef}>
       <button
         type="button"
         className="settings-toggle"
         aria-expanded={open}
-        onClick={() => setOpen((value) => !value)}
+        onClick={() => {
+          if (open) {
+            commitTitle();
+            setOpen(false);
+          } else {
+            setOpen(true);
+          }
+        }}
       >
         {t('settings.menu')}
       </button>
@@ -97,17 +120,6 @@ export function SettingsMenu({ state, store }: SettingsMenuProps) {
               { value: 'code', label: t('settings.notation.code') },
             ]}
             onChange={(value) => setSetting('notation', value === 'code' ? 'code' : 'math')}
-          />
-          <SelectRow
-            label="settings.loops"
-            value={settings.loops}
-            options={[
-              { value: 'classic', label: t('settings.loops.classic') },
-              { value: 'loop-limit', label: t('settings.loops.loopLimit') },
-            ]}
-            onChange={(value) =>
-              setSetting('loops', value === 'loop-limit' ? 'loop-limit' : 'classic')
-            }
           />
           <SelectRow
             label="settings.returnStyle"
@@ -142,13 +154,22 @@ export function SettingsMenu({ state, store }: SettingsMenuProps) {
             ]}
             onChange={(value) => setSetting('language', value === 'en' ? 'en' : 'ru')}
           />
+          <SelectRow
+            label="settings.uiLanguage"
+            value={language}
+            options={[
+              { value: 'ru', label: t('settings.uiLanguage.ru') },
+              { value: 'en', label: t('settings.uiLanguage.en') },
+            ]}
+            onChange={(value) => setLanguage(value === 'en' ? 'en' : 'ru')}
+          />
           <label className="settings-row">
             <span>{t('settings.title')}</span>
             <input
               type="text"
               value={titleDraft}
               placeholder={t('settings.titlePlaceholder')}
-              onChange={(event) => setTitleDraft(event.target.value)}
+              onChange={(event) => updateTitleDraft(event.target.value)}
               onBlur={commitTitle}
               onKeyDown={(event) => {
                 if (event.key === 'Enter') event.currentTarget.blur();

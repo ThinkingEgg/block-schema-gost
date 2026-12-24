@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { t } from '../i18n';
+import { t, useI18n } from '../i18n';
 import type { Notice as NoticeState } from '../store/EditorStore';
 
 /** Информационные уведомления скрываются сами; ошибки остаются до закрытия. */
@@ -11,6 +11,7 @@ interface NoticeProps {
 }
 
 export function Notice({ notice, onClose }: NoticeProps) {
+  useI18n();
   useEffect(() => {
     if (notice.kind !== 'info') return undefined;
     const timer = setTimeout(onClose, INFO_LIFETIME_MS);
