@@ -9,6 +9,12 @@ export { gostMeasurer, type TextMeasurer } from './text/measure';
 export { toMath } from './text/notation';
 export { layoutScheme } from './layout';
 export { renderSvg } from './render/svg';
+export {
+  paginateScheme,
+  PaginationError,
+  type PaginateOptions,
+  type PaginationErrorCode,
+} from './pages';
 export { profileFor, type Profile } from './geometry/profile';
 export { checkLayout, RULES } from './checks/rules';
 export type { Rule } from './checks/rules';
