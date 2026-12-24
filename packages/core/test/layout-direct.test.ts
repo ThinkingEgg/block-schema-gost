@@ -124,24 +124,32 @@ describe('эскиз continue: «да» из левой вершины в лин
   });
 });
 
-describe('jumps.gost: прямые линии вместо соединителей', () => {
+describe('jumps.gost: переходы в условном цикле', () => {
   const layout = layoutScheme(docOf('jumps'), 's1');
 
-  it('`если s > 100: прервать` — прямая линия из правой вершины', () => {
+  it('`если s > 100: прервать` обходит нижнюю границу справа', () => {
     const dec = symbolWith(layout, 's > 100');
-    expect(routeFrom(layout, { x: dec.x + dec.w, y: dec.y + dec.h / 2 })).toBeDefined();
+    const close = layout.symbols.find((s) => s.kind === 'loop-close')!;
+    const right = { x: dec.x + dec.w, y: dec.y + dec.h / 2 };
+    const route = layout.lines.find((l) => same(l.points[0], right))!;
+    expect(route.points[1].x).toBeGreaterThan(right.x);
+    expect(route.points.at(-1)!.y).toBeGreaterThan(close.y + close.h);
+    expect(route.endsOn).toBe('line');
   });
 
-  it('`если n mod 2 = 0: продолжить` — прямая линия из левой вершины', () => {
+  it('`продолжить` ведёт к парному соединителю перед закрывающей границей', () => {
     const dec = symbolWith(layout, 'n mod 2 = 0');
-    expect(routeFrom(layout, { x: dec.x, y: dec.y + dec.h / 2 })).toBeDefined();
+    const close = layout.symbols.find((s) => s.kind === 'loop-close')!;
+    const pair = layout.symbols.filter((s) => s.kind === 'connector' && s.textLines[0] === '1');
+    expect(pair).toHaveLength(2);
+    expect(pair.every((s) => s.y >= dec.y && s.y < close.y)).toBe(true);
   });
 
-  it('остаётся одна пара соединителей (`прервать` из switch) с меткой 1', () => {
+  it('у continue и break из switch разные пары соединителей', () => {
     const labels = layout.symbols
       .filter((s) => s.kind === 'connector')
       .map((s) => s.textLines.join(''));
-    expect(labels.sort()).toEqual(['1', '1']);
+    expect(labels.sort()).toEqual(['1', '1', '2', '2']);
   });
 
   it('схема короче, чем при соединителях на всех переходах (551.25 мм)', () => {
@@ -188,10 +196,10 @@ describe('return: одна линия от «Возврата» до оси на
     expect(layout.lines.filter((l) => same(l.points[0], bottom))).toHaveLength(1);
   });
 
-  it('эта линия — полный маршрут: слияние с осью, одна стрелка в конце', () => {
+  it('эта линия — полный маршрут: слияние с осью без наконечника на повороте вниз', () => {
     const route = layout.lines.find((l) => same(l.points[0], bottom))!;
     expect(route.endsOn).toBe('line');
-    expect(route.arrow).toBe(true);
+    expect(route.arrow).toBe(false);
     expect(route.points.length).toBeGreaterThanOrEqual(4);
     expectOrthoClean(route);
     expectNoLineAtCorners(layout, route);
@@ -211,19 +219,19 @@ describe('do-while с одним «если a: прервать»: break — о�
     's1',
   );
   const vertex = symbolWith(layout, 'a');
-  const dec = symbolWith(layout, 'c');
+  const dec = symbolWith(layout, 'Цикл 1 пока c');
   const right = { x: vertex.x + vertex.w, y: vertex.y + vertex.h / 2 };
 
   it('без соединителей', () => {
     expect(layout.symbols.filter((s) => s.kind === 'connector')).toHaveLength(0);
   });
 
-  it('из вершины выходит ровно одна линия, она сливается с осью под циклом', () => {
+  it('из вершины выходит ровно одна линия, она сливается с осью под циклом без наконечника', () => {
     const starts = layout.lines.filter((l) => same(l.points[0], right));
     expect(starts).toHaveLength(1);
     const route = starts[0];
     expect(route.endsOn).toBe('line');
-    expect(route.arrow).toBe(true);
+    expect(route.arrow).toBe(false);
     expectOrthoClean(route);
     expectNoLineAtCorners(layout, route);
     const last = route.points[route.points.length - 1];

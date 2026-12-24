@@ -32,7 +32,8 @@ export const RULES: readonly Rule[] = [
   {
     id: RULE_IDS.size,
     clause: '4.1.3',
-    title: 'Размеры символов: основные b × a, терминатор b × 0,5a, соединитель 0,5a × 0,5a',
+    title:
+      'Размеры символов: основные b × a, расширенный вывод шириной 1,5b, терминатор b × 0,5a, соединитель 0,5a × 0,5a',
     check: (layout) => checkSize(layout),
   },
   {
@@ -56,7 +57,8 @@ export const RULES: readonly Rule[] = [
   {
     id: RULE_IDS.arrow,
     clause: '4.2.1',
-    title: 'Линии потока, идущие справа налево или снизу вверх, имеют стрелку',
+    title:
+      'Линии потока, идущие справа налево или снизу вверх, имеют стрелку; на повороте вниз наконечник не ставится',
     check: (layout) => checkArrow(layout),
   },
   {

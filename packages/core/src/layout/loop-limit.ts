@@ -1,4 +1,4 @@
-import type { DoWhileBlock, ForBlock, WhileBlock } from '../model/types';
+import type { DoWhileBlock, WhileBlock } from '../model/types';
 import type { Ctx, Frame } from './frame';
 import { absorb, emptyFrame } from './frame';
 import { flow, seg } from './lines';
@@ -17,7 +17,7 @@ import { bodyEnd, bodyEntry, type LoopSlots } from './slots';
  */
 export function loopLimitFrame(
   ctx: Ctx,
-  block: ForBlock | WhileBlock | DoWhileBlock,
+  block: WhileBlock | DoWhileBlock,
   texts: { open: string; close: string },
   body: Frame,
   slots: LoopSlots,

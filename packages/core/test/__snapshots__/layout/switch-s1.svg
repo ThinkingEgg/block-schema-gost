@@ -42,7 +42,6 @@
   <polyline points="11.25,56.25 105,56.25" fill="none" stroke="#000" stroke-width="0.5"/>
   <polyline points="75,93.75 75,101.25" fill="none" stroke="#000" stroke-width="0.5"/>
   <polyline points="105,78.75 105,101.25 11.25,101.25" fill="none" stroke="#000" stroke-width="0.5"/>
-  <polyline points="14.25,100.25 11.25,101.25 14.25,102.25" fill="none" stroke="#000" stroke-width="0.5" stroke-linejoin="round"/>
   <polyline points="11.25,78.75 11.25,105" fill="none" stroke="#000" stroke-width="0.5"/>
   <polyline points="11.25,105 11.25,112.5" fill="none" stroke="#000" stroke-width="0.5"/>
   <polyline points="11.25,127.5 11.25,138.75" fill="none" stroke="#000" stroke-width="0.5"/>
@@ -51,7 +50,6 @@
   <polyline points="11.25,131.25 60,131.25" fill="none" stroke="#000" stroke-width="0.5"/>
   <polyline points="41.25,153.75 41.25,157.5" fill="none" stroke="#000" stroke-width="0.5"/>
   <polyline points="60,138.75 60,157.5 11.25,157.5" fill="none" stroke="#000" stroke-width="0.5"/>
-  <polyline points="14.25,156.5 11.25,157.5 14.25,158.5" fill="none" stroke="#000" stroke-width="0.5" stroke-linejoin="round"/>
   <polyline points="11.25,153.75 11.25,161.25" fill="none" stroke="#000" stroke-width="0.5"/>
   <polyline points="11.25,161.25 11.25,168.75" fill="none" stroke="#000" stroke-width="0.5"/>
   <polyline points="11.25,183.75 11.25,191.25" fill="none" stroke="#000" stroke-width="0.5"/>

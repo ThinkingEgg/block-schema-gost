@@ -1,11 +1,4 @@
-import type {
-  Block,
-  DocumentSettings,
-  DoWhileBlock,
-  ForBlock,
-  Scheme,
-  WhileBlock,
-} from '../model/types';
+import type { Block, DocumentSettings, DoWhileBlock, Scheme, WhileBlock } from '../model/types';
 import { toMath } from './notation';
 import { t } from './strings';
 
@@ -16,7 +9,7 @@ function userText(text: string, settings: DocumentSettings): string {
 
 /**
  * Текст символа блока (раздел 4.2). `null` — блок не рисуется одним символом:
- * `break`, `continue`, `return` без текста в режиме `line`, а также циклы в `loop-limit`
+ * `break`, `continue`, `return` без текста в режиме `line`, а также `while` и `do-while`
  * (они рисуются парой «Граница цикла», см. loopLimitTexts).
  */
 export function blockSymbolText(
@@ -38,10 +31,10 @@ export function blockSymbolText(
     case 'switch':
       return userText(block.expr, settings);
     case 'for':
-      return settings.loops === 'classic' ? userText(block.header, settings) : null;
+      return userText(block.header, settings);
     case 'while':
     case 'do-while':
-      return settings.loops === 'classic' ? userText(block.cond, settings) : null;
+      return null;
     case 'return':
       if (block.text) return `${t('return', lang)} ${userText(block.text, settings)}`;
       return settings.returnStyle === 'terminator' ? schemeEndText(scheme, settings) : null;
@@ -63,19 +56,16 @@ export function schemeEndText(scheme: Scheme, settings: DocumentSettings): strin
 }
 
 /**
- * Части «Границы цикла» для N-го цикла в режиме `loop-limit` (раздел 7.5).
+ * Части «Границы цикла» для N-го условного цикла (раздел 7.5).
  * Строки разделены `\n`.
  */
 export function loopLimitTexts(
-  block: ForBlock | WhileBlock | DoWhileBlock,
+  block: WhileBlock | DoWhileBlock,
   n: number,
   settings: DocumentSettings,
 ): { open: string; close: string } {
   const lang = settings.language;
   const name = `${t('loop', lang)} ${n}`;
-  if (block.kind === 'for') {
-    return { open: `${name}\n${userText(block.header, settings)}`, close: name };
-  }
   const condLine = `${t('while', lang)} ${userText(block.cond, settings)}`;
   if (block.kind === 'while') {
     return { open: `${name}\n${condLine}`, close: name };

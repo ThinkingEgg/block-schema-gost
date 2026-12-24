@@ -224,7 +224,6 @@ export function switchFrame(
           ],
           R.c.frame.exit,
           'line',
-          true,
         ),
       );
       if (col0Exit) {

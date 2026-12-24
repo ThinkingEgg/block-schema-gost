@@ -1,5 +1,5 @@
 import type { Diagnostic } from '../model/types';
-import { LINE_STEP, profileFor } from '../geometry/profile';
+import { LINE_STEP, MIN_OUTPUT_FONT, OUTPUT_WIDTH_FACTOR, profileFor } from '../geometry/profile';
 import { anchors, innerSpan } from '../geometry/shapes';
 import type {
   Layout,
@@ -11,6 +11,7 @@ import type {
 } from '../geometry/types';
 import type { TextMeasurer } from '../text/measure';
 import { textBlockHeight } from '../text/wrap';
+import { hasBackwardSegment, isExtraArrowAtDownTurn } from '../layout/lines';
 
 /** Допуск для всех сравнений координат, мм (раздел 9). */
 export const EPS = 1e-6;
@@ -108,6 +109,15 @@ export function checkSize(layout: Layout): Diagnostic[] {
   for (const s of layout.symbols) {
     if (s.kind === 'comment') continue;
     const want = expectedSize(s.kind, a, b);
+    if (s.kind === 'data' && s.expandedOutput) {
+      want.w *= OUTPUT_WIDTH_FACTOR;
+      if (s.fontSize === MIN_OUTPUT_FONT) {
+        want.h = Math.max(
+          a,
+          textBlockHeight(s.textLines.length, s.fontSize) + 2 * profileFor(a).pad,
+        );
+      }
+    }
     if (Math.abs(s.w - want.w) > EPS || Math.abs(s.h - want.h) > EPS) {
       out.push(
         diag(
@@ -342,9 +352,22 @@ export function checkFlowConnected(layout: Layout): Diagnostic[] {
 export function checkArrow(layout: Layout): Diagnostic[] {
   const out: Diagnostic[] = [];
   for (const line of layout.lines) {
-    if (line.role !== 'flow' || line.arrow) continue;
-    const backwards = segmentsOf(line).some((s) => s.b.x - s.a.x < -EPS || s.b.y - s.a.y < -EPS);
-    if (backwards) {
+    if (line.role !== 'flow') continue;
+    const extra = isExtraArrowAtDownTurn(line, layout.lines);
+    if (extra) {
+      if (line.arrow) {
+        out.push(
+          diag(
+            RULE_IDS.arrow,
+            'error',
+            `линия «${line.id}»: лишняя стрелка в точке поворота вниз (отрезок влево, затем вниз)`,
+          ),
+        );
+      }
+      continue;
+    }
+    if (line.arrow) continue;
+    if (hasBackwardSegment(line.points)) {
       out.push(
         diag(
           RULE_IDS.arrow,

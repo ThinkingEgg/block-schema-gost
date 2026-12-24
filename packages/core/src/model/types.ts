@@ -2,7 +2,8 @@ export type Lang = 'ru' | 'en';
 
 export interface DocumentSettings {
   notation: 'math' | 'code'; // отображение текста в символах
-  loops: 'classic' | 'loop-limit'; // classic: for = «Подготовка», while/do-while = «Решение»
+  /** @deprecated Для совместимости с прежними .gost и JSON; форма определяется видом цикла. */
+  loops: 'classic' | 'loop-limit';
   returnStyle: 'line' | 'terminator'; // ранний return: линия к «Концу» или отдельный терминатор
   size: 'auto' | 10 | 15 | 20; // размер a; auto = подбор 15 -> 20
   language: Lang; // язык ключевых слов при печати и генерируемых подписей

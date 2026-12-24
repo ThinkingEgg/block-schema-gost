@@ -200,7 +200,7 @@ function validLayout(): Layout {
           [xL, decMid],
           [xL, colTop],
         ],
-        { arrow: true, startsOn: 'symbol', endsOn: 'symbol' },
+        { arrow: false, startsOn: 'symbol', endsOn: 'symbol' },
       ),
       line(
         'l-no',
@@ -215,8 +215,8 @@ function validLayout(): Layout {
         'l-b3',
         [
           [xL, colBottom],
-          [xL, yM],
-          [cx, yM],
+          [xL, yM + mergeOffset],
+          [cx, yM + mergeOffset],
           [cx, yM + 2 * mergeOffset],
         ],
         { startsOn: 'symbol', endsOn: 'free' },
@@ -228,7 +228,7 @@ function validLayout(): Layout {
           [xR, yM + mergeOffset],
           [cx, yM + mergeOffset],
         ],
-        { arrow: true, startsOn: 'symbol', endsOn: 'line' },
+        { arrow: false, startsOn: 'symbol', endsOn: 'line' },
       ),
       line(
         'l-end',
@@ -398,8 +398,12 @@ describe('GOST-4.2-ORTHO', () => {
 
 describe('GOST-4.2.1-ARROW', () => {
   it('нарушено: линия справа налево без стрелки', () => {
-    const layout = validLayout();
-    polyline(layout, 'l-yes').arrow = false;
+    const layout = linesOnly([
+      line('l-yes', [
+        [30, 0],
+        [10, 0],
+      ]),
+    ]);
     const found = diagnosticsWith(layout, RULE.arrow);
     expect(found).toHaveLength(1);
     expect(found[0]?.message).toContain('l-yes');
@@ -418,6 +422,52 @@ describe('GOST-4.2.1-ARROW', () => {
           [10, 0],
         ],
         { role: 'comment' },
+      ),
+    ]);
+    expect(codesOf(checkLayout(layout))).not.toContain(RULE.arrow);
+  });
+
+  it('соблюдено: поворот влево и вниз без наконечника на слиянии с вертикалью', () => {
+    const layout = linesOnly([
+      line('trunk', [
+        [0, 0],
+        [0, 20],
+      ]),
+      line(
+        'merge',
+        [
+          [10, 10],
+          [10, 15],
+          [0, 15],
+        ],
+        { endsOn: 'line' },
+      ),
+    ]);
+    const found = diagnosticsWith(layout, RULE.arrow);
+    expect(found.some((d) => d.message.includes('merge'))).toBe(false);
+  });
+
+  it('нарушено: лишний наконечник на повороте вниз в слияние', () => {
+    const layout = validLayout();
+    polyline(layout, 'l-b4').arrow = true;
+    const found = diagnosticsWith(layout, RULE.arrow);
+    expect(found).toHaveLength(1);
+    expect(found[0]?.message).toContain('l-b4');
+    expect(found[0]?.message).toContain('лишняя');
+  });
+
+  it('соблюдено: обратный ход цикла вверх и вправо со стрелкой', () => {
+    const layout = linesOnly([
+      line(
+        'back',
+        [
+          [0, 20],
+          [0, 25],
+          [-10, 25],
+          [-10, 5],
+          [-5, 5],
+        ],
+        { arrow: true, endsOn: 'symbol' },
       ),
     ]);
     expect(codesOf(checkLayout(layout))).not.toContain(RULE.arrow);

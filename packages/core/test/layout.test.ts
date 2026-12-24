@@ -142,7 +142,7 @@ describe('геометрия (a = 15)', () => {
     }
   });
 
-  it('if/else: «да» слева, «нет» справа; правое слияние со стрелкой и смещением mergeOffset', () => {
+  it('if/else: «да» слева, «нет» справа; слияние на одной горизонтали', () => {
     const doc = docFrom(
       'алгоритм "Ветка":\n  если "x > 0":\n    процесс "y = 1"\n  иначе:\n    процесс "y = 2"\n',
     );
@@ -154,18 +154,20 @@ describe('геометрия (a = 15)', () => {
     expect(yes?.x).toBeLessThan(axis);
     expect(no?.x).toBeGreaterThan(axis);
 
-    const merge = layout.lines.find((l) => l.endsOn === 'line' && l.arrow);
+    const merge = layout.lines.find(
+      (l) => l.endsOn === 'line' && Math.abs(l.points[l.points.length - 1]!.x - axis) < 1e-6,
+    );
     expect(merge).toBeDefined();
+    expect(merge!.arrow).toBe(false);
     const mergeEnd = merge!.points[merge!.points.length - 1];
-    // Левая ветка: вертикаль у оси, её угол — на mergeOffset выше точки слияния.
-    const p = profileFor(15);
-    const corner = { x: axis, y: mergeEnd.y - p.mergeOffset };
-    const leftLine = layout.lines.find((l) => l.points.some((q) => same(q, corner)));
+    const leftLine = layout.lines.find(
+      (l) => l !== merge && l.points.some((q) => same(q, mergeEnd)),
+    );
     expect(leftLine).toBeDefined();
     expect(mergeEnd.x).toBeCloseTo(axis, 6);
   });
 
-  it('for: обратная линия входит в левую вершину шестиугольника со стрелкой, выход — из правой', () => {
+  it('for: обратная линия входит в левую вершину шестиугольника со стрелкой, выход — из правой без наконечника', () => {
     const doc = docFrom('алгоритм "Цикл":\n  для "i":\n    процесс "x"\n');
     const layout = layoutScheme(doc, 's1');
     const hex = symbolById(layout, 'sym-b1');
@@ -177,20 +179,31 @@ describe('геометрия (a = 15)', () => {
     const exit = layout.lines.find((l) => same(l.points[0], right));
     expect(exit).toBeDefined();
     expect(exit!.startsOn).toBe('symbol');
+    expect(exit!.arrow).toBe(false);
     expect(hex.expectedExitLabels).toBeUndefined();
   });
 
-  it('while: «да» на нижнем выходе, «нет» на правом', () => {
-    const doc = docFrom('алгоритм "Пока":\n  пока "x > 0":\n    процесс "x = x - 1"\n');
+  it('вид цикла определяет форму и положение условия даже в старых документах', () => {
+    const doc = docFrom(
+      'алгоритм "Циклы":\n  для "i":\n    пока "x":\n      делать пока "y":\n        процесс "шаг"\n',
+    );
     const layout = layoutScheme(doc, 's1');
-    const dec = symbolById(layout, 'sym-b1');
-    expect(dec.expectedExitLabels).toBe(2);
-    const bottom = dec.y + dec.h;
-    const yes = labelsFor(layout, 'sym-b1').find((l) => l.text === 'да');
-    const no = labelsFor(layout, 'sym-b1').find((l) => l.text === 'нет');
-    expect(yes!.y).toBeGreaterThan(bottom);
-    expect(no!.x).toBeGreaterThan(dec.x + dec.w);
-    expect(no!.y).toBeLessThan(bottom);
+    expect(symbolById(layout, 'sym-b1').kind).toBe('preparation');
+    expect(layout.symbols.some((s) => s.kind === 'decision')).toBe(false);
+    for (const [id, open, close] of [
+      ['b2', 'Цикл 1 пока x', 'Цикл 1'],
+      ['b3', 'Цикл 2', 'Цикл 2 пока y'],
+    ]) {
+      const top = symbolById(layout, `sym-${id}-open`);
+      const bottom = symbolById(layout, `sym-${id}-close`);
+      expect(top.kind).toBe('loop-open');
+      expect(bottom.kind).toBe('loop-close');
+      expect(top.textLines.join(' ')).toBe(open);
+      expect(bottom.textLines.join(' ')).toBe(close);
+    }
+    doc.settings.loops = 'loop-limit';
+    expect(layoutScheme(doc, 's1')).toEqual(layout);
+    expect(errorsOf(checkLayout(layout))).toEqual([]);
   });
 
   it('текст, помещающийся только при 2.5 мм, даёт шрифт 2.5 при a = 15', () => {

@@ -2,11 +2,11 @@ import type { Block, DocumentSettings, IfBlock, Scheme } from '../model/types';
 import { blockSymbolText, loopLimitTexts } from '../text/display';
 import { toMath } from '../text/notation';
 import type { Ctx, Frame } from './frame';
-import { attachComment, placeSymbol, symbolFrame } from './symbols';
+import { attachComment, placeOutput, placeSymbol, symbolFrame } from './symbols';
 import { directStub, jumpFrame } from './jumps';
 import { sequence } from './sequence';
 import { ifFrame } from './if';
-import { forFrame, decisionFrame } from './loops';
+import { forFrame } from './loops';
 import { loopLimitFrame } from './loop-limit';
 import { switchFrame } from './switch';
 import { vertexIfFrame, type VertexJump } from './vertex';
@@ -29,7 +29,6 @@ export interface Env {
 const SYMBOL_KIND = {
   process: 'process',
   input: 'data',
-  output: 'data',
   call: 'predefined',
 } as const;
 
@@ -51,7 +50,10 @@ export function blockFrame(ctx: Ctx, env: Env, block: Block): Frame {
     case 'output':
     case 'call': {
       const text = blockSymbolText(block, settings, scheme) ?? '';
-      const sym = placeSymbol(ctx, `sym-${block.id}`, SYMBOL_KIND[block.kind], block.id, text, 0);
+      const sym =
+        block.kind === 'output'
+          ? placeOutput(ctx, block.id, text, settings.size === 'auto' && ctx.p.a < 20)
+          : placeSymbol(ctx, `sym-${block.id}`, SYMBOL_KIND[block.kind], block.id, text, 0);
       const f = symbolFrame(sym);
       if (block.comment !== undefined) attachComment(ctx, f, block.id, block.comment, sym);
       return f;
@@ -197,22 +199,20 @@ function returnFrame(ctx: Ctx, env: Env, block: Extract<Block, { kind: 'return' 
   return sequence(ctx, [f, jumpFrame(ctx, block.id, 'return')]);
 }
 
-/** Циклы: классический стиль или стиль «Граница цикла» (раздел 7.4, 7.5). */
+/** Форму определяет вид цикла. Номер выделяется до обхода вложенного тела. */
 function loopBlock(
   ctx: Ctx,
   env: Env,
   block: Extract<Block, { kind: 'for' | 'while' | 'do-while' }>,
 ): Frame {
   const { settings, scheme } = env;
-  const n = ctx.nextLoop++;
-  // Прямые линии пока только у классических for/while: break — в выход, continue — в возврат (7.7).
-  const classicDirect = settings.loops === 'classic' && block.kind !== 'do-while';
+  const n = block.kind === 'for' ? 0 : ctx.nextLoop++;
   const inner: Env = {
     ...env,
     breakSite: `loop:${block.id}:break`,
     contSite: `loop:${block.id}:continue`,
     breakDirect: true,
-    contDirect: classicDirect,
+    contDirect: block.kind === 'for',
   };
   // Завершающий continue верхнего уровня тела — пустая операция (раздел 7.7): тело кончается нормально.
   const last = block.body[block.body.length - 1];
@@ -227,16 +227,8 @@ function loopBlock(
     endOk: endReachable(block.body),
   };
   const body = composeBlocks(ctx, inner, bodyBlocks, owner);
-  if (settings.loops === 'loop-limit') {
-    return loopLimitFrame(ctx, block, loopLimitTexts(block, n, settings), body, slots);
+  if (block.kind === 'for') {
+    return forFrame(ctx, block, blockSymbolText(block, settings, scheme) ?? '', body, slots);
   }
-  const text = blockSymbolText(block, settings, scheme) ?? '';
-  switch (block.kind) {
-    case 'for':
-      return forFrame(ctx, block, text, body, slots);
-    case 'while':
-      return decisionFrame(ctx, 'pre', block, text, body, slots);
-    case 'do-while':
-      return decisionFrame(ctx, 'post', block, text, body, slots);
-  }
+  return loopLimitFrame(ctx, block, loopLimitTexts(block, n, settings), body, slots);
 }

@@ -26,11 +26,9 @@
   <polyline points="18.75,97.5 18.75,105" fill="none" stroke="#000" stroke-width="0.5"/>
   <polyline points="18.75,120 18.75,127.5" fill="none" stroke="#000" stroke-width="0.5"/>
   <polyline points="30,90 37.5,90 37.5,123.75 18.75,123.75" fill="none" stroke="#000" stroke-width="0.5"/>
-  <polyline points="21.75,122.75 18.75,123.75 21.75,124.75" fill="none" stroke="#000" stroke-width="0.5" stroke-linejoin="round"/>
   <polyline points="18.75,127.5 18.75,131.25 0,131.25 0,67.5 7.5,67.5" fill="none" stroke="#000" stroke-width="0.5"/>
   <polyline points="4.5,68.5 7.5,67.5 4.5,66.5" fill="none" stroke="#000" stroke-width="0.5" stroke-linejoin="round"/>
   <polyline points="30,67.5 45,67.5 45,135 18.75,135" fill="none" stroke="#000" stroke-width="0.5"/>
-  <polyline points="21.75,134 18.75,135 21.75,136" fill="none" stroke="#000" stroke-width="0.5" stroke-linejoin="round"/>
   <polyline points="18.75,135 18.75,142.5" fill="none" stroke="#000" stroke-width="0.5"/>
   <polyline points="18.75,157.5 18.75,165" fill="none" stroke="#000" stroke-width="0.5"/>
   <text x="19.75" y="100.5" font-family="'GOST type B', 'GOST Type BU', 'ISOCPEUR', sans-serif" font-size="2.5" font-style="italic" text-anchor="start">yes</text>

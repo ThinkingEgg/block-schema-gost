@@ -1,6 +1,7 @@
-import { anchors, symbolSize } from '../geometry/shapes';
+import { MIN_OUTPUT_FONT, OUTPUT_WIDTH_FACTOR } from '../geometry/profile';
+import { anchors, innerSpan, symbolSize } from '../geometry/shapes';
 import type { PlacedSymbol, SymbolKind } from '../geometry/types';
-import { commentSize, wrapForced, wrapInShape, wrapToWidth } from '../text/wrap';
+import { commentSize, textBlockHeight, wrapForced, wrapInShape, wrapToWidth } from '../text/wrap';
 import type { Ctx, Frame } from './frame';
 import { emptyFrame } from './frame';
 
@@ -43,6 +44,57 @@ export function placeSymbol(
   };
   if (blockId !== undefined) sym.blockId = blockId;
   return sym;
+}
+
+/** Подбираем размер до компоновки колонок, чтобы соседние ветви учитывали новые габариты. */
+export function placeOutput(
+  ctx: Ctx,
+  blockId: string,
+  text: string,
+  canGrowScheme: boolean,
+): PlacedSymbol {
+  const { p, m, fontSize } = ctx;
+  const id = `sym-${blockId}`;
+  if (fontSize > 2.5) return placeSymbol(ctx, id, 'data', blockId, text, 0);
+
+  const normal = wrapInShape(text, 'data', p.b, p.a, fontSize, m, p);
+  if (normal !== null) {
+    return {
+      id,
+      blockId,
+      kind: 'data',
+      x: -p.b / 2,
+      y: 0,
+      w: p.b,
+      h: p.a,
+      fontSize,
+      textLines: normal,
+    };
+  }
+  const w = p.b * OUTPUT_WIDTH_FACTOR;
+  const expanded = {
+    id,
+    blockId,
+    kind: 'data',
+    x: -w / 2,
+    y: 0,
+    w,
+    h: p.a,
+    expandedOutput: true,
+  } as const;
+  // Сначала расширение при 2,5 мм. В auto даём шанс следующему размеру до уменьшения текста.
+  for (let tenths = 25; tenths >= MIN_OUTPUT_FONT * 10; tenths--) {
+    const size = tenths / 10;
+    const lines = wrapInShape(text, 'data', w, p.a, size, m, p);
+    if (lines !== null) return { ...expanded, fontSize: size, textLines: lines };
+    if (canGrowScheme) return placeSymbol(ctx, id, 'data', blockId, text, 0);
+  }
+
+  // Длинные слова и явные переводы строк: сохраняем читаемый кегль и весь текст.
+  const narrowest = innerSpan('data', w, p.a, p.a / 2, p);
+  const lines = wrapToWidth(text, narrowest, MIN_OUTPUT_FONT, m);
+  const h = Math.max(p.a, textBlockHeight(lines.length, MIN_OUTPUT_FONT) + 2 * p.pad);
+  return { ...expanded, h, fontSize: MIN_OUTPUT_FONT, textLines: lines };
 }
 
 /** Фрейм одного символа с входом сверху и выходом снизу. */

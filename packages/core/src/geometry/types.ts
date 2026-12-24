@@ -27,6 +27,7 @@ export interface PlacedSymbol {
   h: number; // габаритный прямоугольник
   textLines: string[]; // уже перенесённые строки
   fontSize: number;
+  expandedOutput?: true; // только для увеличенного блока вывода
   expectedExitLabels?: number; // только для decision: сколько подписей выходов должно быть
 }
 

@@ -181,14 +181,14 @@ function twoColumns(
   const hang = Math.max(left.frame.hang, right.frame.hang);
   const yM =
     Math.max(colTop + left.frame.height, colTop + right.frame.height, colTop) +
-    Math.max(p.vGap / 2, hang);
-  const bottom = yM + 2 * mo;
+    Math.max(p.vGap, hang);
+  const bottom = yM + mo;
   const leftExits = left.frame.hasExit;
   const rightExits = right.frame.hasExit;
-  // Конец колонки: до слияния (левая — до угла yM, правая — до точки слияния yM + mo).
+  // Общая горизонталь обеих ветвей и один выход вниз по оси ромба.
   if (leftExits) bodyEnd(out, left.sl, left.x, left.empty ? cy : exitBottom(left), yM);
   if (rightExits) {
-    bodyEnd(out, right.sl, right.x, right.empty ? cy : exitBottom(right), leftExits ? yM + mo : yM);
+    bodyEnd(out, right.sl, right.x, right.empty ? cy : exitBottom(right), yM);
   }
 
   if (leftExits) {
@@ -214,10 +214,10 @@ function twoColumns(
     const start = right.empty ? { x: b / 2, y: cy } : { x: right.x, y: exitBottom(right) };
     const pts = right.empty ? [start, { x: right.x, y: cy }] : [start];
     if (leftExits) {
-      // Слияние: вниз до yM + mo, влево до оси со стрелкой, конец — на линии левой колонки.
+      // Левая ветвь уже содержит вертикаль от точки слияния.
       out.lines.push(
         flow(
-          [...pts, { x: right.x, y: yM + mo }, { x: 0, y: yM + mo }],
+          [...pts, { x: right.x, y: yM }, { x: 0, y: yM }],
           right.empty ? 'symbol' : right.frame.exit,
           'line',
         ),
@@ -241,7 +241,7 @@ function twoColumns(
 
 /**
  * Тело под ромбом и обход справа (раздел 7.3, «Вниз + обход справа»). Тело — на оси под ромбом;
- * обход — от правой вершины вправо до xB, вниз до yM, влево со стрелкой к линии тела.
+ * обход — от правой вершины вправо до xB, вниз до yM, влево к линии тела без наконечника на повороте вниз.
  */
 function downBody(
   ctx: Ctx,

@@ -1,16 +1,7 @@
-import type { Layout, LayoutSlot, Point, Polyline, TextLabel } from '../geometry/types';
+import type { Layout, LayoutSlot, Polyline, TextLabel } from '../geometry/types';
 import type { TextMeasurer } from '../text/measure';
 import type { Frame } from './frame';
-
-/** Есть ли у потока отрезок справа налево или снизу вверх (раздел 4.2.1). */
-function needsArrow(points: readonly Point[]): boolean {
-  for (let i = 0; i + 1 < points.length; i++) {
-    const a = points[i];
-    const b = points[i + 1];
-    if (b.x < a.x || b.y < a.y) return true;
-  }
-  return false;
-}
+import { hasBackwardSegment, isExtraArrowAtDownTurn } from './lines';
 
 /** Горизонтальный размах подписи (раздел 7.8: ширина через measurer, высота — fontSize). */
 function labelBox(
@@ -36,10 +27,14 @@ export function finalize(
 ): Layout {
   const lines: Polyline[] = frame.lines.map((l, i) => {
     const flowLine = l.role === 'flow';
+    const arrow =
+      flowLine &&
+      !isExtraArrowAtDownTurn(l, frame.lines) &&
+      (l.arrow || hasBackwardSegment(l.points));
     return {
       ...l,
       id: `ln-${i + 1}`,
-      arrow: flowLine ? l.arrow || needsArrow(l.points) : false,
+      arrow,
     };
   });
   const labels = frame.labels.map((t) => ({ ...t }));

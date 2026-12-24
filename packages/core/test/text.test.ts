@@ -207,15 +207,15 @@ describe('blockSymbolText (4.2)', () => {
     ).toBe('i++');
   });
 
-  it('циклы в classic: for — header, while/do-while — cond; в loop-limit — null', () => {
+  it('одиночный заголовок есть только у for независимо от старой настройки', () => {
     const forBlock: Block = { kind: 'for', id: 'b1', header: 'i = 1, n - 1', body: [] };
     const whileBlock: Block = { kind: 'while', id: 'b1', cond: 'x > 0', body: [] };
     const doBlock: Block = { kind: 'do-while', id: 'b1', cond: 'x > 0', body: [] };
     expect(blockSymbolText(forBlock, RU, ALGO)).toBe('i := 1, n - 1');
-    expect(blockSymbolText(whileBlock, RU, ALGO)).toBe('x > 0');
-    expect(blockSymbolText(doBlock, RU, ALGO)).toBe('x > 0');
+    expect(blockSymbolText(whileBlock, RU, ALGO)).toBeNull();
+    expect(blockSymbolText(doBlock, RU, ALGO)).toBeNull();
     const limit = { ...RU, loops: 'loop-limit' as const };
-    expect(blockSymbolText(forBlock, limit, ALGO)).toBeNull();
+    expect(blockSymbolText(forBlock, limit, ALGO)).toBe('i := 1, n - 1');
     expect(blockSymbolText(whileBlock, limit, ALGO)).toBeNull();
     expect(blockSymbolText(doBlock, limit, ALGO)).toBeNull();
   });
@@ -255,9 +255,9 @@ describe('loopLimitTexts (7.5)', () => {
     });
   });
 
-  it('for: верх — имя и заголовок (с нотацией), низ — имя', () => {
-    expect(loopLimitTexts({ kind: 'for', id: 'b1', header: 'i++', body: [] }, 3, EN)).toEqual({
-      open: 'Loop 3\ni := i + 1',
+  it('while: верх — имя и условие (с нотацией), низ — имя', () => {
+    expect(loopLimitTexts({ kind: 'while', id: 'b1', cond: 'i++', body: [] }, 3, EN)).toEqual({
+      open: 'Loop 3\nwhile i := i + 1',
       close: 'Loop 3',
     });
   });

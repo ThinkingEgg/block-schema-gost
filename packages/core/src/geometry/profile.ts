@@ -32,6 +32,8 @@ export interface Profile {
 
 export const SIZE_STEPS: readonly number[] = [15, 20];
 export const FONT_SIZES: readonly number[] = [3.5, 2.5];
+export const OUTPUT_WIDTH_FACTOR = 1.5;
+export const MIN_OUTPUT_FONT = 1.8;
 
 /** Профиль размеров для символа размера `a` (мм). */
 export function profileFor(a: number): Profile {

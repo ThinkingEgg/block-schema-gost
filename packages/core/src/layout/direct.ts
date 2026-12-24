@@ -49,9 +49,9 @@ export function routeLine(r: DirectRoute, laneId: string, laneX: number): Polyli
 
 /**
  * Полоса, созданная самым верхним прямым переходом (раздел 7.7): ОДНА линия — от начала его маршрута
- * горизонтально до полосы `laneX`, по ней вниз до `yEnd` и влево в ось; стрелка только в конце.
- * Остальные переходы сливаются с этой линией отдельными короткими отрезками (routeLine).
- * Id линии-создателя помечен суффиксом `|c`: по нему проверка столкновений знает, что полоса — часть маршрута.
+ * горизонтально до полосы `laneX`, по ней вниз до `yEnd` и влево в ось; на повороте вниз к оси
+ * наконечник не ставится. Остальные переходы сливаются с этой линией отдельными короткими отрезками
+ * (routeLine). Id линии-создателя помечен суффиксом `|c`: по нему проверка столкновений знает, что полоса — часть маршрута.
  */
 export function laneFromRoutes(
   out: Frame,
@@ -69,7 +69,7 @@ export function laneFromRoutes(
   out.lines.push({
     id: `jump:${creator.jumpId}|${laneId}|${creator.owner}|c`,
     points: [...creator.pts, { x: laneX, y: yTop }, { x: laneX, y: yEnd }, { x: 0, y: yEnd }],
-    arrow: true,
+    arrow: false,
     role: 'flow',
     startsOn: creator.startKind,
     endsOn: 'line',

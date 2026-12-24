@@ -1,19 +1,12 @@
-import type { DoWhileBlock, ForBlock, WhileBlock } from '../model/types';
+import type { ForBlock } from '../model/types';
 import type { Polyline } from '../geometry/types';
 import type { Ctx, DirectRoute, Frame } from './frame';
 import { absorb, emptyFrame } from './frame';
 import { flow, seg } from './lines';
 import { landing } from './jumps';
 import { placeSymbol } from './symbols';
-import { labelOf, widenByLabel } from './labels';
-import { breaksWithoutExit, emitRoute, exitLane, takeAll } from './direct';
+import { emitRoute, takeAll } from './direct';
 import { bodyEnd, bodyEntry, type LoopSlots } from './slots';
-import { t } from '../text/strings';
-
-/** Прямые маршруты допустимы не у всех переходов; у остальных их быть не может (проверка). */
-function expectNoRoutes(routes: DirectRoute[], site: string): void {
-  if (routes.length > 0) throw new Error(`внутренняя ошибка раскладки: прямой переход в «${site}»`);
-}
 
 function withId(l: Polyline, id: string): Polyline {
   return { ...l, id };
@@ -32,7 +25,6 @@ interface LoopBody {
   sKind: 'symbol' | 'free' | 'line';
   bodyLeft: number; // протяжённость влево от оси (тело и посадочный отрезок «continue»)
   bodyRight: number;
-  hasContinue: boolean;
   contRoutes: DirectRoute[]; // прямые «continue», сливающиеся с возвратной линией
 }
 
@@ -68,7 +60,6 @@ function loopBody(ctx: Ctx, out: Frame, body: Frame, bodyTop: number, id: string
     sKind,
     bodyLeft,
     bodyRight: body.right,
-    hasContinue: contNs.length > 0 || contRoutes.length > 0,
     contRoutes,
   };
 }
@@ -181,7 +172,6 @@ export function forFrame(
         ],
         'symbol',
         'free',
-        true,
       ),
       exitLane,
     ),
@@ -197,191 +187,5 @@ export function forFrame(
     lb.sY !== undefined || lb.contRoutes.length > 0 ? -xL : 0,
   );
   out.right = Math.max(out.right, xR, lb.bodyRight);
-  return out;
-}
-
-/**
- * Цикл с ромбом (раздел 7.4). `pre` — `while`: ромб сверху, тело под ромбом, возврат к отрезку
- * над ромбом, «нет» — вправо вниз. `post` — `do-while`: отрезок 0.5a, тело, ромб ниже; «да» —
- * влево и назад к отрезку, «нет» — вниз (нормальный выход).
- */
-export function decisionFrame(
-  ctx: Ctx,
-  kind: 'pre' | 'post',
-  block: WhileBlock | DoWhileBlock,
-  text: string,
-  body: Frame,
-  sl: LoopSlots,
-): Frame {
-  const { p } = ctx;
-  const a = p.a;
-  const b = p.b;
-  const h0 = a / 2;
-  const id = block.id;
-  const out = emptyFrame(0, true);
-  out.entry = 'free';
-  out.left = b / 2;
-  out.right = b / 2;
-  const yes = t('yes', ctx.lang);
-  const no = t('no', ctx.lang);
-  const sym = `sym-${id}`;
-
-  if (kind === 'pre') {
-    const dY = h0;
-    const bodyTop = dY + a + p.vGap;
-    out.lines.push(flow(seg({ x: 0, y: 0 }, { x: 0, y: dY }), 'free', 'symbol'));
-    const dec = placeSymbol(ctx, sym, 'decision', id, text, dY);
-    dec.expectedExitLabels = 2;
-    out.symbols.push(dec);
-    out.lines.push(flow(seg({ x: 0, y: dY + a }, { x: 0, y: bodyTop }), 'symbol', body.entry));
-    bodyEntry(out, sl, 0, dY + a, bodyTop);
-    const lb = loopBody(ctx, out, body, bodyTop, id);
-    const yBack = (lb.sY ?? lb.bodyBottom) + Math.max(p.vGap / 2, body.hang);
-    if (lb.sY !== undefined) bodyEnd(out, sl, 0, lb.sY, yBack);
-    const xL = xLeft(ctx, lb.bodyLeft);
-    const xR = xRight(ctx, lb.bodyRight);
-    const backLane = `lane:back:${id}`;
-    if (lb.sY !== undefined) {
-      out.lines.push(
-        withId(
-          flow(
-            [
-              { x: 0, y: lb.sY },
-              { x: 0, y: yBack },
-              { x: xL, y: yBack },
-              { x: xL, y: h0 / 2 },
-              { x: 0, y: h0 / 2 },
-            ],
-            lb.sKind,
-            'line',
-            true,
-          ),
-          backLane,
-        ),
-      );
-    } else if (lb.contRoutes.length > 0) {
-      const yLow = lowestRouteY(lb.contRoutes);
-      out.lines.push(
-        withId(
-          flow(
-            [
-              { x: xL, y: yLow },
-              { x: xL, y: h0 / 2 },
-              { x: 0, y: h0 / 2 },
-            ],
-            'line',
-            'line',
-            true,
-          ),
-          backLane,
-        ),
-      );
-    }
-    emitRoutes(out, lb.contRoutes, backLane, xL);
-    const cy = dY + a / 2;
-    const yExit = yBack + p.vGap / 2;
-    const exitLane = `lane:exit:${id}`;
-    out.lines.push(
-      withId(
-        flow(
-          [
-            { x: b / 2, y: cy },
-            { x: xR, y: cy },
-            { x: xR, y: yExit },
-            { x: 0, y: yExit },
-          ],
-          'symbol',
-          'free',
-          true,
-        ),
-        exitLane,
-      ),
-    );
-    const brk = takeAll(out, `loop:${id}:break`);
-    emitRoutes(out, brk.routes, exitLane, xR);
-    out.height = breakLanding(ctx, out, brk.ns, yExit, 'free');
-    out.exit = 'free';
-    out.hasExit = true;
-    out.left = Math.max(
-      out.left,
-      lb.bodyLeft,
-      lb.sY !== undefined || lb.contRoutes.length > 0 ? -xL : 0,
-    );
-    out.right = Math.max(out.right, xR, lb.bodyRight);
-    const yesL = labelOf(ctx, sym, yes, 1, dY + a + ctx.fontSize + 0.5, 'start', 'exit');
-    const noL = labelOf(ctx, sym, no, b / 2 + 1, cy - 0.5, 'start', 'exit');
-    out.labels.push(yesL, noL);
-    widenByLabel(out, yesL, ctx.m);
-    widenByLabel(out, noL, ctx.m);
-    return out;
-  }
-
-  // post: прямых переходов нет (7.7 — continue и break через соединители)
-  out.lines.push(flow(seg({ x: 0, y: 0 }, { x: 0, y: h0 }), 'free', body.entry));
-  bodyEntry(out, sl, 0, 0, h0);
-  const lb = loopBody(ctx, out, body, h0, id);
-  expectNoRoutes(lb.contRoutes, `loop:${id}:continue`);
-  if (!body.hasExit && !lb.hasContinue) {
-    // Недостижимо для корректного документа (MODEL-LOOP-NO-REPEAT): тело всегда заканчивается
-    // переходом без continue. Оставлено защитно: ромб не рисуется, выход — через break.
-    const top = lb.bodyBottom + p.vGap / 2;
-    out.height = lb.bodyBottom;
-    const brk = takeAll(out, `loop:${id}:break`);
-    breaksWithoutExit(ctx, out, brk, `lane:exit:${id}`, xRight(ctx, lb.bodyRight), top);
-    out.left = Math.max(out.left, lb.bodyLeft, p.hStub + p.connectorD);
-    out.right = Math.max(out.right, lb.bodyRight);
-    return out;
-  }
-  const startY = lb.sY ?? lb.bodyBottom;
-  const startKind = lb.sY !== undefined ? lb.sKind : 'free';
-  const dY = startY + p.vGap;
-  out.lines.push(flow(seg({ x: 0, y: startY }, { x: 0, y: dY }), startKind, 'symbol'));
-  bodyEnd(out, sl, 0, startY, dY);
-  const dec = placeSymbol(ctx, sym, 'decision', id, text, dY);
-  dec.expectedExitLabels = 2;
-  out.symbols.push(dec);
-  const cy = dY + a / 2;
-  const bottomY = dY + a;
-  // Обратная линия «да» поднимается от cy: её вертикаль не должна попасть в прямоугольник подписи «да».
-  const yesL = labelOf(ctx, sym, yes, -b / 2 - 1, cy - 0.5, 'end', 'exit');
-  const yesReach = b / 2 + 1 + ctx.m.width(yes, ctx.fontSize) + p.hGap / 2;
-  const xL = -Math.max(b / 2 + p.hStub, lb.bodyLeft + p.hGap, yesReach);
-  out.lines.push(
-    flow(
-      [
-        { x: -b / 2, y: cy },
-        { x: xL, y: cy },
-        { x: xL, y: h0 / 2 },
-        { x: 0, y: h0 / 2 },
-      ],
-      'symbol',
-      'line',
-      true,
-    ),
-  );
-  // Прямые break: полоса справа, слияние с осью под «нет» — ниже его подписи (hang), см. 7.7.
-  const brk = takeAll(out, `loop:${id}:break`);
-  const yExit = bottomY + Math.max(p.vGap / 2, ctx.fontSize + 1);
-  if (brk.ns.length > 0) {
-    out.height = breakLanding(ctx, out, brk.ns, bottomY, 'symbol');
-  } else if (brk.routes.length > 0) {
-    out.lines.push(
-      flow(seg({ x: 0, y: bottomY }, { x: 0, y: yExit + p.vGap / 2 }), 'symbol', 'free'),
-    );
-    out.height = yExit + p.vGap / 2;
-  } else {
-    out.height = bottomY;
-  }
-  exitLane(out, brk.routes, `lane:exit:${id}`, xRight(ctx, lb.bodyRight), yExit);
-  out.exit = out.height === bottomY ? 'symbol' : 'free';
-  out.hasExit = true;
-  // «нет» подписано ниже нижнего выхода ромба: линии под этим выходом ставим ниже подписи.
-  out.hang = ctx.fontSize + 1;
-  out.left = Math.max(out.left, lb.bodyLeft, -xL);
-  out.right = Math.max(out.right, lb.bodyRight);
-  const noL = labelOf(ctx, sym, no, 1, bottomY + ctx.fontSize + 0.5, 'start', 'exit');
-  out.labels.push(yesL, noL);
-  widenByLabel(out, yesL, ctx.m);
-  widenByLabel(out, noL, ctx.m);
   return out;
 }
