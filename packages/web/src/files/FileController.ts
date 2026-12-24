@@ -1,3 +1,4 @@
+import type { Example } from '../examples/examples';
 import { t } from '../i18n';
 import type { EditorStore } from '../store/EditorStore';
 import { AUTOSAVE_DELAY_MS, startAutosave, type AutosaveStorage } from './autosave';
@@ -97,10 +98,21 @@ export class FileController {
   newDocument(): Promise<void> {
     return this.enqueue(() => {
       if (!this.confirmDiscard()) return;
-      this.ref = undefined;
-      this.baseline = undefined;
-      this.setPending(null);
+      this.detachFile();
       this.store.newDocument();
+    });
+  }
+
+  /**
+   * Загружает встроенный пример как новый самостоятельный документ: спрашивает подтверждение при
+   * несохранённых правках, отвязывает текущий файл (сохранение не перезапишет исходник) и сбрасывает историю.
+   */
+  loadExample(example: Example): Promise<void> {
+    return this.enqueue(() => {
+      if (!this.confirmDiscard()) return;
+      this.detachFile();
+      this.store.replaceDocument(example.fileName, example.text, 'new');
+      this.store.notify('info', t('notice.exampleLoaded', { name: t(example.titleKey) }));
     });
   }
 
@@ -197,6 +209,12 @@ export class FileController {
   private confirmDiscard(): boolean {
     if (!this.store.getState().file.dirty) return true;
     return this.confirm(t('confirm.discard'));
+  }
+
+  private detachFile(): void {
+    this.ref = undefined;
+    this.baseline = undefined;
+    this.setPending(null);
   }
 
   private async pickAndWrite(): Promise<void> {

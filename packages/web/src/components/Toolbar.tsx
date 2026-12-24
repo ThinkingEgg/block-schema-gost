@@ -3,6 +3,7 @@ import { t, useI18n, type MessageKey } from '../i18n';
 import type { FileController, FileSession } from '../files/FileController';
 import { PALETTE, type PaletteEntry } from '../model/edit';
 import type { EditorState, EditorStore } from '../store/EditorStore';
+import { ExamplesMenu } from './ExamplesMenu';
 import { ExportMenu } from './ExportMenu';
 import { SettingsMenu } from './SettingsMenu';
 
@@ -40,6 +41,7 @@ export function Toolbar({ state, store, controller, session, onInsert }: Toolbar
         <button type="button" onClick={() => void controller.newDocument()}>
           {t('file.new')}
         </button>
+        <ExamplesMenu onSelect={(example) => void controller.loadExample(example)} />
         <button type="button" onClick={() => void controller.open()}>
           {t('file.open')}
         </button>

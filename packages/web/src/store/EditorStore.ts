@@ -186,6 +186,22 @@ export class EditorStore {
     this.loadText(NEW_FILE_NAME, NEW_DOCUMENT_TEXT, 'new');
   }
 
+  /**
+   * Замена документа без записи в историю (встроенный пример как новый самостоятельный документ):
+   * прошлое и будущее очищаются, поэтому отмена не вернёт предыдущий документ.
+   */
+  replaceDocument(name: string, text: string, source: FileSource): void {
+    this.commitTyping();
+    this.past = [];
+    this.future = [];
+    this.savedText = source === 'autosave' ? null : text;
+    const patch: Patch = {
+      ...this.textPatch(text, { selectionPath: null, activeSchemeIndex: 0 }),
+      file: { name, source },
+    };
+    this.commit(patch);
+  }
+
   /** Загрузка документа (файл, автосохранение, внешнее изменение): одна запись истории. */
   loadText(name: string, text: string, source: FileSource): void {
     this.commitTyping();
