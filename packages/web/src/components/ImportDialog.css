@@ -1,0 +1,368 @@
+/* Компактная кнопка «Импорт» и адаптивный модальный диалог импорта. */
+.import-toggle {
+  white-space: nowrap;
+}
+
+.import-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(16, 24, 40, 0.45);
+}
+
+.import-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(760px, 100%);
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
+  overflow: hidden;
+  padding: 16px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  box-shadow: var(--paper-shadow);
+}
+
+.import-dialog:focus {
+  outline: none;
+}
+
+.import-dialog :focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+
+.import-header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.import-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.import-description {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.import-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding-right: 2px;
+}
+
+.import-controls {
+  display: grid;
+  grid-template-columns: minmax(150px, 0.45fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+}
+
+.import-field {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.import-language-select {
+  width: 100%;
+  min-width: 0;
+  height: 28px;
+  padding: 0 6px;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  background: var(--color-surface);
+}
+
+.import-language-select:disabled {
+  opacity: 0.7;
+}
+
+.import-hint {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+.import-label-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.import-label {
+  color: var(--color-muted);
+  font-size: 12px;
+}
+
+.import-size-hint {
+  color: var(--color-muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.import-file {
+  width: 100%;
+  min-width: 0;
+  font: inherit;
+  font-size: 13px;
+}
+
+.import-file::file-selector-button {
+  height: 28px;
+  margin-right: 8px;
+  padding: 0 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  background: var(--color-surface);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.import-file::file-selector-button:hover {
+  background: var(--color-hover);
+}
+
+.import-file:disabled::file-selector-button {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.import-file-chosen {
+  margin: -4px 0 0;
+  color: var(--color-muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.import-textarea {
+  width: 100%;
+  min-height: 140px;
+  max-height: 40vh;
+  padding: 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  background: var(--color-surface);
+  font-family: var(--font-code);
+  font-size: 13px;
+  line-height: 1.45;
+  resize: vertical;
+  tab-size: 4;
+}
+
+.import-textarea:disabled {
+  opacity: 0.7;
+}
+
+.import-status {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 12px;
+}
+
+.import-error {
+  margin: 0;
+  padding: 6px 8px;
+  border-radius: 4px;
+  background: var(--color-error-bg);
+  color: var(--color-error);
+  font-size: 12px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.import-result {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  gap: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--color-border);
+  min-height: 0;
+}
+
+.import-warnings-block,
+.import-preview-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  min-height: 0;
+}
+
+.import-section-title {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.import-no-warnings {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 12px;
+}
+
+.import-warnings {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  max-height: 200px;
+  overflow: auto;
+  list-style: none;
+}
+
+.import-warning {
+  padding: 6px 8px;
+  border-radius: 4px;
+  background: var(--color-warning-bg);
+  color: var(--color-warning);
+  font-size: 12px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.import-preview {
+  margin: 0;
+  padding: 8px;
+  min-height: 84px;
+  max-height: 220px;
+  overflow: auto;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  background: var(--color-bg);
+  font-family: var(--font-code);
+  font-size: 12.5px;
+  line-height: 1.45;
+  white-space: pre;
+  tab-size: 2;
+}
+
+.import-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  padding-top: 2px;
+}
+
+.import-actions button {
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  white-space: nowrap;
+}
+
+.import-actions button:hover:not(:disabled) {
+  background: var(--color-hover);
+}
+
+.import-actions .import-cancel {
+  margin-right: auto;
+}
+
+.import-actions .import-convert {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+  font-weight: 500;
+}
+
+.import-actions .import-open {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: #fff;
+  font-weight: 500;
+}
+
+.import-actions .import-open:hover:not(:disabled) {
+  background: #1d4ed8;
+}
+
+@media (max-width: 640px) {
+  .import-dialog-backdrop {
+    padding: 8px;
+  }
+
+  .import-dialog {
+    gap: 8px;
+    width: 100%;
+    max-height: calc(100vh - 16px);
+    max-height: calc(100dvh - 16px);
+    padding: 12px;
+  }
+
+  .import-body {
+    gap: 8px;
+  }
+
+  .import-controls {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .import-textarea {
+    min-height: 110px;
+    max-height: 32vh;
+  }
+
+  .import-result {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .import-warnings,
+  .import-preview {
+    max-height: 150px;
+  }
+
+  .import-actions {
+    gap: 6px;
+  }
+
+  .import-actions button {
+    flex: 1 1 auto;
+  }
+
+  .import-actions .import-cancel {
+    margin-right: 0;
+  }
+}
+
+@media (max-height: 520px) {
+  .import-dialog {
+    gap: 6px;
+    padding: 12px;
+  }
+
+  .import-textarea {
+    min-height: 70px;
+  }
+
+  .import-warnings,
+  .import-preview {
+    max-height: 110px;
+  }
+}

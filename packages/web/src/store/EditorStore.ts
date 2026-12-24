@@ -202,6 +202,22 @@ export class EditorStore {
     this.commit(patch);
   }
 
+  /**
+   * Замена документа результатом импорта: новый несохранённый документ без истории.
+   * Базы сохранения нет, поэтому документ всегда dirty, а отмена не вернёт прежний текст.
+   */
+  replaceImportedDocument(name: string, text: string): void {
+    this.commitTyping();
+    this.past = [];
+    this.future = [];
+    this.savedText = null;
+    const patch: Patch = {
+      ...this.textPatch(text, { selectionPath: null, activeSchemeIndex: 0 }),
+      file: { name, source: 'new' },
+    };
+    this.commit(patch);
+  }
+
   /** Загрузка документа (файл, автосохранение, внешнее изменение): одна запись истории. */
   loadText(name: string, text: string, source: FileSource): void {
     this.commitTyping();

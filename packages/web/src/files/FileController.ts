@@ -116,6 +116,22 @@ export class FileController {
     });
   }
 
+  /**
+   * Открывает результат импорта как новый несохранённый документ: спрашивает подтверждение при
+   * несохранённых правках, отвязывает текущий файл и сбрасывает историю. Возвращает false, если
+   * пользователь отказался потерять правки (тогда документ не меняется).
+   */
+  openImported(name: string, text: string): Promise<boolean> {
+    let accepted = false;
+    return this.enqueue(() => {
+      if (!this.confirmDiscard()) return;
+      this.detachFile();
+      this.store.replaceImportedDocument(name, text);
+      this.store.notify('info', t('notice.imported', { name }));
+      accepted = true;
+    }).then(() => accepted);
+  }
+
   open(): Promise<void> {
     return this.enqueue(async () => {
       if (!this.confirmDiscard()) return;

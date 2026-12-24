@@ -5,6 +5,7 @@ import { PALETTE, type PaletteEntry } from '../model/edit';
 import type { EditorState, EditorStore } from '../store/EditorStore';
 import { ExamplesMenu } from './ExamplesMenu';
 import { ExportMenu } from './ExportMenu';
+import { ImportButton } from './ImportButton';
 import { SettingsMenu } from './SettingsMenu';
 
 interface ToolbarProps {
@@ -51,6 +52,7 @@ export function Toolbar({ state, store, controller, session, onInsert }: Toolbar
         <button type="button" onClick={() => void controller.saveAs()}>
           {t('file.saveAs')}
         </button>
+        <ImportButton controller={controller} />
       </div>
       <div className="toolbar-group">
         <button
