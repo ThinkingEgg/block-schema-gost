@@ -2,6 +2,7 @@ import { profileFor, type Profile } from '../geometry/profile';
 import { extraPaths, fmtNum, outlinePath } from '../geometry/shapes';
 import type { Layout, Point, PlacedSymbol, Polyline, TextLabel } from '../geometry/types';
 import { textBlockHeight } from '../text/wrap';
+import { gostMeasurer } from '../text/measure';
 
 const FONT_FAMILY = "'GOST type B', 'GOST Type BU', 'ISOCPEUR', sans-serif";
 const STROKE = '#000';
@@ -26,16 +27,19 @@ function textElement(
   y: number,
   anchor: 'start' | 'middle' | 'end',
   fontSize: number,
+  fitText: boolean,
 ): string {
+  const width = fitText ? gostMeasurer.width(text, fontSize) : 0;
+  const fit = width > 0 ? ` textLength="${fmtNum(width)}" lengthAdjust="spacingAndGlyphs"` : '';
   return (
-    `<text x="${fmtNum(x)}" y="${fmtNum(y)}" font-family="${FONT_FAMILY}" ` +
-    `font-size="${fmtNum(fontSize)}" font-style="italic" text-anchor="${anchor}">` +
+    `<text x="${fmtNum(x)}" y="${fmtNum(y)}" font-family="${fitText ? 'GOSTRUS, ' : ''}${FONT_FAMILY}" ` +
+    `font-size="${fmtNum(fontSize)}" font-style="italic" text-anchor="${anchor}"${fit}>` +
     `${escapeXml(text)}</text>`
   );
 }
 
 /** Символ: контур, доп. линии и текст. Строки центрируются по вертикали блока (раздел 6). */
-function symbolElements(s: PlacedSymbol, p: Profile): string[] {
+function symbolElements(s: PlacedSymbol, p: Profile, fitText: boolean): string[] {
   const els = [pathElement(outlinePath(s, p), p.lineWidth)];
   for (const d of extraPaths(s, p)) els.push(pathElement(d, p.lineWidth));
 
@@ -47,7 +51,9 @@ function symbolElements(s: PlacedSymbol, p: Profile): string[] {
   const first = cy - textBlockHeight(n, s.fontSize) / 2 + s.fontSize;
   const step = p.lineStep * s.fontSize;
   s.textLines.forEach((line, k) => {
-    els.push(textElement(line, x, first + k * step, isComment ? 'start' : 'middle', s.fontSize));
+    els.push(
+      textElement(line, x, first + k * step, isComment ? 'start' : 'middle', s.fontSize, fitText),
+    );
   });
   return els;
 }
@@ -103,7 +109,8 @@ function lineElements(line: Polyline, p: Profile): string[] {
  * Layout -> SVG-строка (раздел 8). Порядок: символы, линии, подписи — как в массивах Layout.
  * Вывод детерминирован и не заканчивается переводом строки.
  */
-export function renderSvg(layout: Layout, opts?: { padding?: number }): string {
+export function renderSvg(layout: Layout, opts?: { padding?: number; fitText?: boolean }): string {
+  const fitText = opts?.fitText ?? false;
   const p = profileFor(layout.a);
   const pad = opts?.padding ?? 5;
   const width = layout.width + 2 * pad;
@@ -113,18 +120,18 @@ export function renderSvg(layout: Layout, opts?: { padding?: number }): string {
       `viewBox="${fmtNum(-pad)} ${fmtNum(-pad)} ${fmtNum(width)} ${fmtNum(height)}">`,
   ];
   for (const s of layout.symbols) {
-    for (const el of symbolElements(s, p)) out.push(`  ${el}`);
+    for (const el of symbolElements(s, p, fitText)) out.push(`  ${el}`);
   }
   for (const line of layout.lines) {
     for (const el of lineElements(line, p)) out.push(`  ${el}`);
   }
   for (const label of layout.labels) {
-    out.push(`  ${labelElement(label)}`);
+    out.push(`  ${labelElement(label, fitText)}`);
   }
   out.push('</svg>');
   return out.join('\n');
 }
 
-function labelElement(label: TextLabel): string {
-  return textElement(label.text, label.x, label.y, label.anchor, label.fontSize);
+function labelElement(label: TextLabel, fitText: boolean): string {
+  return textElement(label.text, label.x, label.y, label.anchor, label.fontSize, fitText);
 }

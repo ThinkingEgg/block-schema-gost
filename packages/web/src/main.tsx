@@ -1,4 +1,5 @@
 import { StrictMode } from 'react';
+import { fontFace } from './export/font';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { initLanguage } from './i18n';
@@ -8,6 +9,10 @@ import { createFileService } from './files/service';
 import { renderScheme } from './store/derive';
 import { EditorStore } from './store/EditorStore';
 import './app.css';
+
+const style = document.createElement('style');
+style.textContent = fontFace;
+document.head.appendChild(style);
 
 const store = new EditorStore();
 const controller = new FileController({

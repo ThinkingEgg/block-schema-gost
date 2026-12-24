@@ -35,7 +35,7 @@ export function renderScheme(doc: GostDocument, schemeId: string): RenderedSchem
   if (hit !== undefined) return hit;
 
   const layout = layoutScheme(doc, scheme.id);
-  const svg = renderSvg(layout, { padding: PAGE_PADDING_MM });
+  const svg = renderSvg(layout, { padding: PAGE_PADDING_MM, fitText: true });
   const internalErrors = import.meta.env.DEV
     ? checkLayout(layout).filter((d) => d.severity === 'error')
     : [];

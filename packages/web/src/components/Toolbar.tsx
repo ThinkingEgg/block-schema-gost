@@ -3,6 +3,7 @@ import { t, useI18n, type MessageKey } from '../i18n';
 import type { FileController, FileSession } from '../files/FileController';
 import { PALETTE, type PaletteEntry } from '../model/edit';
 import type { EditorState, EditorStore } from '../store/EditorStore';
+import { ExportMenu } from './ExportMenu';
 import { SettingsMenu } from './SettingsMenu';
 
 interface ToolbarProps {
@@ -89,6 +90,7 @@ export function Toolbar({ state, store, controller, session, onInsert }: Toolbar
       <div className="toolbar-spacer" />
       {!session.supportsWatch && <span className="toolbar-hint">{t('file.watchHint')}</span>}
       <div className="toolbar-actions">
+        <ExportMenu state={state} store={store} />
         <SettingsMenu store={store} state={state} />
       </div>
     </header>

@@ -1,0 +1,238 @@
+/* Компактное меню экспорта активной схемы. */
+.export-menu {
+  position: relative;
+}
+
+.export-menu .export-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: transparent;
+  white-space: nowrap;
+}
+
+.export-menu .export-toggle:hover:not([aria-disabled='true']),
+.export-menu .export-toggle[aria-expanded='true'] {
+  background: var(--color-hover);
+  border-color: var(--color-border);
+}
+
+.export-menu .export-toggle[aria-disabled='true'] {
+  opacity: 0.7;
+  cursor: progress;
+}
+
+.export-menu .export-toggle[aria-disabled='true']:hover {
+  background: transparent;
+  border-color: transparent;
+}
+
+.export-caret {
+  font-size: 10px;
+  line-height: 1;
+  opacity: 0.7;
+}
+
+.export-panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 30;
+  display: grid;
+  gap: 2px;
+  min-width: 168px;
+  padding: 4px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  box-shadow: var(--paper-shadow);
+}
+
+.export-panel:focus {
+  outline: none;
+}
+
+.export-menu .export-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  height: auto;
+  min-height: 28px;
+  padding: 6px 8px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.export-menu .export-item:hover:not(:disabled) {
+  background: var(--color-hover);
+}
+
+.export-hint,
+.export-status,
+.export-error {
+  max-width: 220px;
+  margin: 0;
+  padding: 4px 6px;
+  font-size: 12px;
+  line-height: 1.35;
+  white-space: normal;
+}
+
+.export-hint,
+.export-status {
+  color: var(--color-muted);
+}
+
+.export-error {
+  color: var(--color-error);
+  background: var(--color-error-bg);
+  border-radius: 4px;
+}
+
+/* Модальный диалог параметров PDF. */
+.export-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(16, 24, 40, 0.45);
+}
+
+.pdf-dialog {
+  width: min(420px, 100%);
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+  padding: 16px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  box-shadow: var(--paper-shadow);
+}
+
+.pdf-dialog.settings-menu {
+  position: static;
+}
+
+.pdf-dialog:focus {
+  outline: none;
+}
+
+.pdf-dialog :focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+
+.pdf-dialog-title {
+  margin: 0 0 4px;
+  font-size: 16px;
+}
+
+.pdf-description {
+  margin: 0 0 12px;
+  color: var(--color-muted);
+  font-size: 12px;
+}
+
+.pdf-form {
+  display: grid;
+  gap: 10px;
+}
+
+.pdf-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 8px;
+}
+
+.pdf-row select,
+.pdf-field input {
+  min-width: 0;
+  height: 28px;
+  padding: 0 6px;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  background: var(--color-surface);
+}
+
+.pdf-check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pdf-title-block {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+}
+
+.pdf-title-block legend {
+  padding: 0 4px;
+  color: var(--color-muted);
+  font-size: 12px;
+}
+
+.pdf-field {
+  display: grid;
+  gap: 3px;
+}
+
+.pdf-field span {
+  color: var(--color-muted);
+  font-size: 12px;
+}
+
+.pdf-dialog .export-hint,
+.pdf-dialog .export-status,
+.pdf-dialog .export-error {
+  max-width: none;
+  padding: 4px 6px;
+}
+
+.pdf-dialog .export-hint {
+  padding: 0;
+}
+
+.pdf-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.pdf-actions button {
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+}
+
+.pdf-actions button:hover:not(:disabled) {
+  background: var(--color-hover);
+}
+
+.pdf-actions .pdf-submit {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: #fff;
+}
+
+.pdf-actions .pdf-submit:hover:not(:disabled) {
+  background: #1d4ed8;
+}
