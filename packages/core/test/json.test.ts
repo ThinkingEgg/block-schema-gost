@@ -14,6 +14,11 @@ function shapeMessage(value: unknown): string {
 }
 
 describe('toJSON / fromJSON', () => {
+  it('снимает BOM только в начале файла, сохраняя U+FEFF в названии', () => {
+    const doc = { ...parseOk(fixtureSource('basic.gost')), title: 'А\uFEFFБ' };
+    expect(fromJSON('\uFEFF' + toJSON(doc)).document).toEqual(doc);
+  });
+
   it.each(fixtureNames())('fromJSON(toJSON(doc)) глубоко равен doc: %s', (name) => {
     const doc = parseOk(fixtureSource(name));
     const result = fromJSON(toJSON(doc));

@@ -6,9 +6,9 @@
   ],
   "scripts": {
     "dev": "npm run dev --workspace @gost/web",
-    "build": "npm run build --workspace @gost/web",
+    "build": "npm run build --workspace @gost/web && npm run build --workspace @gost/tools",
     "test": "npm test --workspaces --if-present",
-    "typecheck": "tsc --noEmit -p packages/core && tsc --noEmit -p packages/web",
+    "typecheck": "tsc --noEmit -p packages/core && tsc --noEmit -p packages/web && tsc --noEmit -p packages/tools",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },

@@ -13,7 +13,7 @@ export function toJSON(doc: GostDocument): string {
 export function fromJSON(json: string): ParseResult {
   let value: unknown;
   try {
-    value = JSON.parse(json);
+    value = JSON.parse(json.replace(/^\uFEFF/, ''));
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
     return { diagnostics: [errorDiagnostic('JSON-SYNTAX', `некорректный JSON: ${reason}`)] };

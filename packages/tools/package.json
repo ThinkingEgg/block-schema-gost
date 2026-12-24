@@ -1,0 +1,29 @@
+{
+  "name": "@gost/tools",
+  "version": "0.1.0",
+  "type": "module",
+  "bin": {
+    "gost-schema": "dist/cli.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "vite build",
+    "test": "vitest run",
+    "prepack": "npm run build"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/server": "^2.6.0",
+    "zod": "^4.2.0"
+  },
+  "devDependencies": {
+    "@gost/core": "*",
+    "@modelcontextprotocol/client": "^2.6.0",
+    "@types/node": "^26.6.6",
+    "vite": "^8.3.8"
+  }
+}
